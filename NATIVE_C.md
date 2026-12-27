@@ -225,7 +225,7 @@ int main(void) {
 - `clock_gettime` returns 0 on success and −1 on error. Unsupported clock IDs set `errno` to `EINVAL`. A null time output sets `EFAULT`. The nanosecond field ranges from 0 through 999,999,999.
 - `clock_getres(CLOCK_MONOTONIC, &res)` reports the nominal tick resolution. Actual accuracy depends on the timestamp counter. The kernel uses CPU or hypervisor frequency information, then tries PIT channel 2. If neither works, it prints a warning and assumes 1 GHz. Durations can be inaccurate on that fallback.
 - `nanosleep` takes relative seconds and nanoseconds. `usleep` from `<unistd.h>` takes microseconds. Both yield to other runnable threads while waiting and may return later than requested.
-- `CLOCK_REALTIME` and `gettimeofday` use the kernel's synthetic calendar, starting at 2026-01-01 00:00:00 UTC. They do not read the hardware calendar or provide the current date.
+- `CLOCK_REALTIME` and `gettimeofday` start at 2026-01-01 00:00:00 UTC plus uptime. A successful [ntp command](README.md#network-time) steps the shared wall clock to the sampled UTC time. This also affects Newlib `time(NULL)`. Use `CLOCK_MONOTONIC` for intervals across a clock adjustment.
 
 ## Read and write FAT and EFS files
 
@@ -319,7 +319,7 @@ The boot disk includes SKETCH.EXE (`test/src/sketch.c`). Type `sketch.exe` and p
 | Computation | Use ordinary C arithmetic, arrays, structs, string operations and memory buffers. The build links Newlib `libc` and `libm`. Individual library functions can still depend on missing platform services. |
 | Heap | `malloc`, `calloc`, `realloc` and `free` share a default 1 MiB arena with Newlib, including its stream buffers. Check for `NULL` and leave room for allocator overhead. |
 | Files | Newlib streams use the kernel file table. `stat`, `fstat` and `mkdir` are available. FAT ignores the permission mode passed to `mkdir`. `link` and `unlink` still report `ENOSYS`. |
-| Time | [Clock functions](#measure-elapsed-time) support elapsed time and delays. The calendar is synthetic. `times` still reports `ENOSYS`. |
+| Time | [Clock functions](#measure-elapsed-time) support elapsed time and delays. UTC is synthetic until a successful `ntp` query. `times` still reports `ENOSYS`. |
 | Processes | `getpid()` returns the placeholder 1. `fork`, `execve`, `wait` and `kill` report `ENOSYS`. The loader's internal `Spawn` callback has no public wrapper for ordinary C programs. |
 | Other devices | The runtime offers no public mouse, USB, networking or threading API. |
 | Nonlocal jumps | Avoid `setjmp` and `longjmp`. The installed x86-64 assembly uses a different calling convention from native EFI64-DOS programs. |

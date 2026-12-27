@@ -11,7 +11,7 @@ Run these commands from the directory where you want to create the workspace. If
 ```sh
 mkdir -p efi64dos-workspace
 cd efi64dos-workspace
-for repo in system boot legacy shared efs kernel installer emu2 avian zlib newlib curses qemu test doom quake tinycc; do
+for repo in system boot legacy shared efs kernel installer net emu2 avian zlib newlib curses qemu test doom quake tinycc; do
   if [ ! -d "$repo" ]; then
     git clone "https://github.com/EFI64-DOS/$repo.git" "$repo" || break
   fi
@@ -32,6 +32,7 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 | [shared](https://github.com/EFI64-DOS/shared) | Boot handoff, menu parser and serial I/O |
 | [efs](https://github.com/EFI64-DOS/efs) | EFS1 kernel driver, boot reader, image tool and read/write FUSE wrapper |
 | [kernel](https://github.com/EFI64-DOS/kernel) | Native kernel, console, filesystems, shell and directory bridge |
+| [net](https://github.com/EFI64-DOS/net) | Polled Intel and Realtek Ethernet drivers, kernel HAL and shell diagnostics |
 | [installer](https://github.com/EFI64-DOS/installer) | Kernel installer, partition planner and customizable file manifest |
 | [emu2](https://github.com/EFI64-DOS/emu2) | DOS emulator, JIT and compatibility headers |
 | [avian](https://github.com/EFI64-DOS/avian) | Java VM, host type generator, class library and kernel integration |
@@ -79,13 +80,53 @@ sudo cmake --install build/sdk --prefix /usr/local/efi64dos-sdk
 
 The last command installs system-wide. Skip it to use the staged SDK directly. A new build defaults to `/usr/local/efi64dos-sdk`. Use an explicit `--prefix` for older caches. The SDK contains public headers, COFF static libraries, runtime syscall source, CMake targets, the userland toolchain and the host `bin/edos-tcc` linker. Clang generates x64 COFF objects. The linker emits EDOS v1 applications directly. The kernel and firmware retain their boot formats. Keep the target Newlib installation available. See [Build an out-of-tree application](NATIVE_C.md#build-an-out-of-tree-application).
 
-To build just one application subproject using the staged SDK, run the following commands from the workspace directory. Replace `doom` with `quake` or `test` as needed.
+To build just one application subproject using the staged SDK, run the following commands from the workspace directory. Replace `doom` with `quake`, `tinycc` or `test` as needed.
 
 ```sh
 cmake -S doom -B build/doom -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$PWD/build/stage/lib/cmake/efi64dos/efi64dos-toolchain.cmake"
 cmake --build build/doom -j4
 ```
+
+To rebuild all six applications against the installed SDK, run
+
+```sh
+for app in test doom quake tinycc; do
+  cmake -S "$app" -B "build/system-sdk-apps/$app" \
+    -DCMAKE_TOOLCHAIN_FILE=/usr/local/efi64dos-sdk/lib/cmake/efi64dos/efi64dos-toolchain.cmake &&
+  cmake --build "build/system-sdk-apps/$app" -j4 || exit 1
+done
+```
+
+### Ethernet
+
+Run `net` to open supported Intel and Realtek adapters and see link state and counters.
+Use `net off` to release them. Run `net test` only on an isolated two-adapter network.
+See [the Ethernet README](https://github.com/EFI64-DOS/net#shell) for the QEMU hub
+setup and kernel raw frame API.
+
+### Network time
+
+Run `ntp` without arguments to see UTC and whether the clock is synthetic.
+To set it, use `ntp SERVER_IP LOCAL_IP [GATEWAY_IP]`. Supply the IPv4 address
+assigned to the guest on `net0`. Use the gateway only for an off-link server.
+For example, on a LAN with a time server at 192.168.1.20 and a guest assigned
+192.168.1.50, run
+
+```bat
+ntp 192.168.1.20 192.168.1.50
+```
+
+The command opens the NIC if needed, resolves the next hop with ARP and
+requests a single SNTP sample over UDP port 123. It accepts plain 48-byte
+server replies with dates in 2020–2099. There is no DHCP or DNS lookup.
+Invalid replies and timeouts leave the previous clock running.
+
+To synchronize at startup, put the command with your own addresses in
+`C:\AUTOEXEC.BAT` before applications that check certificate dates.
+The adjustment lasts until reboot. There is no periodic resynchronization.
+Use a trusted server and network. Plain SNTP is [unauthenticated](https://www.rfc-editor.org/rfc/rfc8633.html#section-4).
+Keep TLS certificate and hostname verification enabled.
 
 ### Native programs
 
