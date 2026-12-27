@@ -142,7 +142,7 @@ Keep TLS certificate and hostname verification enabled.
 
 The Newlib checkout supplies the EFI64-DOS application runtime and selected C implementations for the Microsoft x64 ABI. The host linker embeds the target Newlib archives. Rebuild and reinstall the SDK after changing Newlib. Build just the sample with `cmake --build cmake-build-debug --target HELLO.EXE`. With `BUILD_BUNDLED_APPS=ON`, both boot images include `HELLO.EXE`, `SKETCH.EXE`, `CURSES.EXE`, `DOOM.EXE`, `QUAKE.EXE`, `TCC.EXE` and `DEMO.C` on EFS. Supply your own game data.
 
-Native API version 4 adds [non-blocking key press and release events](NATIVE_C.md#poll-key-presses-and-releases). Programs can also use [monotonic clocks](NATIVE_C.md#measure-elapsed-time), Newlib file streams on mounted FAT and EFS drives and framebuffer drawing through [`newlib/include/efi64dos.h`](https://github.com/EFI64-DOS/newlib/blob/main/include/efi64dos.h). Rebuild the kernel and native applications together. If an older local `newlib/upstream` lacks `kbd_poll_event` in `newlib/libc/sys/efi64dos/syscalls.c`, preserve your changes and move that checkout aside before configuring again. CMake will fetch the pinned source and apply the updated patch.
+Native API version 4 adds [non-blocking key press and release events](NATIVE_C.md#poll-key-presses-and-releases). Programs can also use [monotonic clocks](NATIVE_C.md#measure-elapsed-time), Newlib file streams on mounted FAT and EFS drives and framebuffer drawing through [`newlib/include/efi64dos.h`](https://github.com/EFI64-DOS/newlib/blob/main/include/efi64dos.h). Rebuild the kernel, SDK, TinyCC and native applications together for [Ring 3 startup](NATIVE_C.md#startup-and-exit). If an older local `newlib/upstream` lacks `os_call` in `newlib/libc/sys/efi64dos/syscalls.c`, preserve your changes and move that checkout aside before configuring again. CMake will fetch the pinned source and apply the updated patch.
 
 See [Writing native C programs](NATIVE_C.md) for examples using `int main(void)` and `int main(int argc, char **argv)`, build instructions, supported Newlib functions and current limitations.
 
@@ -215,17 +215,17 @@ qemu-system-x86_64 -m 512 -boot order=d -cdrom cmake-build-debug/efi64dos.iso \
 
 1. Choose **Install EFI64-DOS** from the menu or enter `install` at the shell. The installer is built into the kernel and remains available with bundled apps disabled.
 2. Use **J/K** to select a physical disk by number, capacity, model and serial. Press **Enter**. The running system disk is protected.
-3. Press **W** to replace the whole disk layout. For a partial install, select a primary partition with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare primary slot. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
+3. On a blank disk the installer chooses **GPT for UEFI** or **MBR for BIOS/CSM**. Check the format shown in the planner. Press **W** to replace the whole disk layout. For a partial install, select a primary partition with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare primary slot. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
 4. To prepare another layout, **D** removes the selected slot from the plan. **C** creates an installation region in an empty slot using the largest aligned gap. Enter its size in MiB, then press **I**. Changes stay in memory until installation. **Q** discards the plan.
 5. Select files with **J/K** and toggle optional entries with **Space**. Press **Enter** to review. Edit [installer/INSTALL.LST](https://github.com/EFI64-DOS/installer/blob/main/INSTALL.LST) or set `-DINSTALLER_MANIFEST=/path/to/profile` to change the choices when building media.
-6. Review the target, removed entries and final table. The installer replaces the MBR boot code, active flags and sectors 1–48. Type the displayed confirmation, for example `install 0`, and press **Enter**. The installer verifies writes and commits the new partition table last. An interrupted install can leave the disk unusable.
-7. After completion, power off, detach the installer medium and boot the target.
+6. Review the target, removed entries and final table. GPT installations write both partition tables and a protective MBR. MBR installations replace the boot code, active flags and sectors 1–48. Type the displayed confirmation, for example `install 0`, and press **Enter**. The installer verifies writes and commits the new partition table last. An interrupted install can leave the disk unusable.
+7. After completion, power off, detach the installer medium and boot the target in the same firmware mode. The QEMU examples use legacy BIOS. Use OVMF for both boots to install and boot GPT.
 
 ```sh
 qemu-system-x86_64 -m 512 -drive format=raw,if=ide,file=installed.img
 ```
 
-The installer supports 512-byte-sector IDE and AHCI disks within the kernel's addressing limits. It handles primary MBR partitions and refuses GPT, extended partitions, overlapping layouts and ambiguous ESP/EFS combinations. It uses the generated system media's 16 MiB ESP and `C:\INSTALL.LST`, whose first line is the kernel path. Extra personal files on EFS are excluded. After writing starts, restart before using the target.
+The installer supports 512-byte-sector IDE and AHCI disks within the kernel's addressing limits. It creates GPT on blank UEFI targets and supports primary MBR partitions. It refuses existing GPT tables, extended partitions, overlapping layouts and ambiguous ESP/EFS combinations. It uses the generated system media's 16 MiB ESP and `C:\INSTALL.LST`, whose first line is the kernel path. Extra personal files on EFS are excluded. After writing starts, restart before using the target.
 
 ### Boot from ISO or CD-ROM
 

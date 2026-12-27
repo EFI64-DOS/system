@@ -349,8 +349,10 @@ target_link_options(GREET.EXE PRIVATE --stack 1048576)
 
 ## Startup and exit
 
-Clang compiles C to x64 COFF objects. The SDK's `bin/edos-tcc` statically links the runtime and writes an EDOS v1 image with the `EDOS_FLAG_OS_API` flag. The kernel dispatches by magic and the [EDOS loader](https://github.com/EFI64-DOS/kernel/blob/main/src/edos.c) relocates the payload, zeroes BSS and calls `_start` on a private stack using the Microsoft x64 calling convention. The `newlib/newlib.patch` initializes the OS interface (`newlib/include/os_api.h`) and calls your `main`. The CMake target supplies the entry point and compiler flags. No `AppMain`, Windows SDK or DOS interrupt calls are required.
+Clang compiles C to x64 COFF objects. The SDK's `bin/edos-tcc` statically links the runtime and writes an EDOS v1 image with `EDOS_FLAG_OS_API` and `EDOS_FLAG_SPLIT`. The kernel dispatches by magic and the [EDOS loader](https://github.com/EFI64-DOS/kernel/blob/main/src/edos.c) relocates the payload, zeroes BSS and calls `_start` on a private stack using the Microsoft x64 calling convention. The `newlib/newlib.patch` initializes the OS interface (`newlib/include/os_api.h`) and calls your `main`. The CMake target supplies the entry point and compiler flags. No `AppMain`, Windows SDK or DOS interrupt calls are required.
 
 Return 0 for success and a positive value for an error. The shell interprets −1 as “Bad command or file name”. Returning from `main` and calling `exit(status)` run registered `atexit` handlers and flush streams. Calling `_exit(status)` skips those steps. Both paths release the runtime heap and return control to the shell.
 
-Native programs execute in the kernel's address space. A bad pointer or stack overflow can crash the OS. Run only trusted binaries and use a disposable VM for development.
+EDOS and compatible PE32+ programs execute at CPL 3 with a private page table, stack, heap and argument copy. Newlib issues SYSCALL. A user page fault returns status 142 to the caller. The filesystem, console and framebuffer remain shared and scheduling is cooperative. Use trusted programs in a disposable VM.
+
+Rebuild the kernel, TinyCC, SDK and apps together. The loader rejects older EDOS files without the page-aligned code boundary (status −2). The runtime supports one contiguous Newlib heap of up to 32 MiB including alignment overhead. See the [kernel notes](https://github.com/EFI64-DOS/kernel#native-process-isolation) for the calling convention and current limits.
