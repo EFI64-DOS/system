@@ -1,5 +1,8 @@
 @PACKAGE_INIT@
 
+set_and_check(EFI64DOS_EDOS_LINKER "${PACKAGE_PREFIX_DIR}/bin/edos-tcc")
+include("${CMAKE_CURRENT_LIST_DIR}/EdosLink.cmake")
+
 # The target archives and headers belong to the separate Newlib installation.
 set_and_check(efi64dos_NEWLIB_INCLUDE "@NEWLIB_DIR@/include")
 set_and_check(efi64dos_LIBC "@NEWLIB_DIR@/lib/libc.a")

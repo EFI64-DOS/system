@@ -1,12 +1,14 @@
 # Writing native C programs for EFI64-DOS
 
-Use `int main(void)` for interactive programs and `int main(int argc, char **argv)` for commands that accept arguments. Native programs can [poll keyboard events](#poll-key-presses-and-releases), print text, allocate memory, [measure time](#measure-elapsed-time), [work with FAT files](#read-and-write-fat-files) and [draw on the framebuffer](#draw-on-the-framebuffer).
+To try C directly at the EFI64-DOS prompt on a writable disk, run `tcc demo.c -o demo.exe` followed by `demo.exe test`. The [TinyCC port](https://github.com/EFI64-DOS/tinycc) produces EDOS v1 executables with statically linked Newlib, libm, and EFI64-DOS startup and syscalls. The compiler embeds the headers and archives. Run `tcc -c unit.c -o unit.o`, `tcc -ar libunit.a unit.o`, then `tcc main.c libunit.a -o app.exe` to link a library. Place each archive after the code that needs it. The SDK CMake workflow also emits EDOS v1 by default.
+
+Use `int main(void)` for interactive programs and `int main(int argc, char **argv)` for commands that accept arguments. Native programs can [poll keyboard events](#poll-key-presses-and-releases), print text, allocate memory, [measure time](#measure-elapsed-time), [work with FAT and EFS files](#read-and-write-fat-and-efs-files) and [draw on the framebuffer](#draw-on-the-framebuffer).
 
 **Rebuild the kernel and native executables together for API version 4.** A version mismatch returns −99 at startup. See the [build instructions](README.md#build) if you have a previous Newlib checkout.
 
 ## Build an out-of-tree application
 
-[Install the SDK](README.md#install-the-userland-sdk) once on the Apple Silicon build host. A separate C project needs CMake, a build tool, Homebrew LLVM and LLD, and the matching Newlib installation at `/usr/local/efi64dos-newlib/x86_64-elf`. It does not need a kernel checkout, JDK or firmware headers.
+[Install the SDK](README.md#install-the-userland-sdk) once on the Apple Silicon build host. A separate C project needs CMake, a build tool, Homebrew LLVM, and the matching Newlib installation at `/usr/local/efi64dos-newlib/x86_64-elf`. It does not need a kernel checkout, JDK or firmware headers.
 
 Put `main.c` and the following `CMakeLists.txt` in your application repository.
 
@@ -25,7 +27,7 @@ cmake -S . -B build -G Ninja \
 cmake --build build -j4
 ```
 
-Use the absolute staging prefix for `SDK` to build without an administrator install. Start with a fresh build directory when changing toolchains. The installed toolchain locates the adjacent package automatically. The output `build/GREET.EXE` is a native x86-64 PE32+ executable for the EFI64-DOS loader. Copy it to the guest FAT volume while the VM is stopped.
+Use the absolute staging prefix for `SDK` to build without an administrator install. Start with a fresh build directory when changing toolchains. The installed toolchain locates the adjacent package automatically. The output `build/GREET.EXE` is a native x86-64 EDOS executable for the EFI64-DOS loader. Copy it to a guest FAT or EFS volume while the VM is stopped.
 
 For curses, link `EFI64DOS::pdcurses` in place of `EFI64DOS::runtime`. It brings in the runtime automatically. Both targets supply Newlib and the native ABI flags. The SDK compiles its installed `syscalls.c` once per executable so `target_compile_definitions(GREET.EXE PRIVATE EFI64DOS_HEAP_SIZE=16777216)` selects a 16 MiB heap. Use that setting for both game ports. Keep the platform adapter and upstream source selection in each application's repository.
 
@@ -225,9 +227,9 @@ int main(void) {
 - `nanosleep` takes relative seconds and nanoseconds. `usleep` from `<unistd.h>` takes microseconds. Both yield to other runnable threads while waiting and may return later than requested.
 - `CLOCK_REALTIME` and `gettimeofday` use the kernel's synthetic calendar, starting at 2026-01-01 00:00:00 UTC. They do not read the hardware calendar or provide the current date.
 
-## Read and write FAT files
+## Read and write FAT and EFS files
 
-Use `<stdio.h>` and normal Newlib streams. Relative names use the shell's current directory. For an explicit drive, use `"C:/DATA/NOTES.TXT"` or `"C:\\DATA\\NOTES.TXT"`. The parent directory must exist. Use 8.3 names for new files because the FAT writer creates short directory entries.
+Use `<stdio.h>` and normal Newlib streams. Relative names use the shell's current directory. For an explicit drive, use `"C:/DATA/NOTES.TXT"` or `"C:\\DATA\\NOTES.TXT"`. The parent directory must exist. Use 8.3 names for new FAT files. EFS supports names of up to 55 bytes. On a writable system disk, `fopen("C:/NOTES.TXT", "wb")` creates a file on EFS. The CD system volume is read-only. Kernel file sizes are limited to 32 bits, and open files must fit in available memory.
 
 This example **creates or replaces** `NOTE.DAT` in the current directory. It writes four bytes including a zero, seeks back to the beginning, then reads them into a separate buffer.
 
@@ -265,8 +267,8 @@ int main(void) {
 
 - `fread` and `fwrite` return counts of complete items. With an item size of 1 the counts are bytes. Use `feof` and `ferror` to distinguish a short read at end of file from an error.
 - Use `SEEK_SET`, `SEEK_CUR` or `SEEK_END` with `fseek`. A positioning call between reads and writes on an update stream also handles the change of direction. Negative resulting positions fail. This target uses 32-bit signed `long` offsets.
-- `fflush(fp)` sends Newlib's buffered bytes to the kernel's file cache. **Check the return value of `fclose(fp)`** because FAT write-back can fail. To commit while keeping a writable stream open, call `fflush(fp)` followed by `fsync(fileno(fp))` from `<unistd.h>` and check both results.
-- The kernel caches FAT file contents per handle in kernel memory. Close a writer before reopening the same file. Avoid simultaneous writers. There are 29 shared file slots above the three console descriptors.
+- `fflush(fp)` sends Newlib's buffered bytes to the kernel's file cache. **Check the return value of `fclose(fp)`** because write-back can fail. To commit while keeping a writable stream open, call `fflush(fp)` followed by `fsync(fileno(fp))` from `<unistd.h>` and check both results.
+- The kernel caches FAT and EFS file contents per handle in kernel memory. Close a writer before reopening the same file. Avoid simultaneous writers. There are 29 shared file slots above the three console descriptors.
 - Files must be on a volume mounted by the kernel. Booting via BIOS USB services does not by itself make that USB drive available to applications. Read-only CD volumes reject writes.
 - The QEMU command above uses `snapshot=on`. Writes are visible within the VM until it shuts down. For persistent data, use a separate writable copy of the image without snapshot mode. Rebuilding `bootdisk` can replace the generated image.
 
@@ -331,7 +333,7 @@ add_executable(GREET.EXE src/greet.c)
 target_link_libraries(GREET.EXE PRIVATE EFI64DOS::runtime)
 ```
 
-Run `cmake --build cmake-build-debug --target GREET.EXE -j4`. Copy `cmake-build-debug/GREET.EXE` to a FAT volume visible to the guest while the VM is stopped. From that directory, run `greet.exe Ada Lin`. The default boot image packages `HELLO.EXE` and `SKETCH.EXE` as samples. Adding a CMake target alone does not put it on that image.
+Run `cmake --build cmake-build-debug --target GREET.EXE -j4`. Copy `cmake-build-debug/GREET.EXE` to a FAT or EFS volume visible to the guest while the VM is stopped. From that directory, run `greet.exe Ada Lin`. The default boot images package the bundled native applications on EFS. Adding a CMake target alone does not put it on that image.
 
 To request a 4 MiB heap for this executable, set the definition on its CMake target and rebuild. Each program compiles its own copy of the syscall implementation.
 
@@ -339,9 +341,15 @@ To request a 4 MiB heap for this executable, set the definition on its CMake tar
 target_compile_definitions(GREET.EXE PRIVATE EFI64DOS_HEAP_SIZE=4194304)
 ```
 
+The stack defaults to 256 KiB. Applications with large nested frames can request 64 KiB through 8 MiB. For example, Quake requests 1 MiB.
+
+```cmake
+target_link_options(GREET.EXE PRIVATE --stack 1048576)
+```
+
 ## Startup and exit
 
-The PE loader (`kernel/src/exec.c`) loads a native x86-64 PE32+ image, applies relocations and calls `_start` using the Microsoft x64 calling convention. The `newlib/newlib.patch` initializes the OS interface (`newlib/include/os_api.h`) and calls your `main`. The CMake target supplies the entry point and compiler flags. No `AppMain`, Windows SDK or DOS interrupt calls are required.
+Clang compiles C to x64 COFF objects. The SDK's `bin/edos-tcc` statically links the runtime and writes an EDOS v1 image with the `EDOS_FLAG_OS_API` flag. The kernel dispatches by magic and the [EDOS loader](https://github.com/EFI64-DOS/kernel/blob/main/src/edos.c) relocates the payload, zeroes BSS and calls `_start` on a private stack using the Microsoft x64 calling convention. The `newlib/newlib.patch` initializes the OS interface (`newlib/include/os_api.h`) and calls your `main`. The CMake target supplies the entry point and compiler flags. No `AppMain`, Windows SDK or DOS interrupt calls are required.
 
 Return 0 for success and a positive value for an error. The shell interprets −1 as “Bad command or file name”. Returning from `main` and calling `exit(status)` run registered `atexit` handlers and flush streams. Calling `_exit(status)` skips those steps. Both paths release the runtime heap and return control to the shell.
 

@@ -11,7 +11,7 @@ Run these commands from the directory where you want to create the workspace. If
 ```sh
 mkdir -p efi64dos-workspace
 cd efi64dos-workspace
-for repo in system boot legacy shared kernel emu2 avian zlib newlib curses qemu test doom quake; do
+for repo in system boot legacy shared efs kernel installer emu2 avian zlib newlib curses qemu test doom quake tinycc; do
   if [ ! -d "$repo" ]; then
     git clone "https://github.com/EFI64-DOS/$repo.git" "$repo" || break
   fi
@@ -30,16 +30,19 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 | [boot](https://github.com/EFI64-DOS/boot) | UEFI loader, boot menu configuration and default startup script |
 | [legacy](https://github.com/EFI64-DOS/legacy) | BIOS and Multiboot loaders, disk and CD image targets |
 | [shared](https://github.com/EFI64-DOS/shared) | Boot handoff, menu parser and serial I/O |
+| [efs](https://github.com/EFI64-DOS/efs) | EFS1 kernel driver, boot reader, image tool and read/write FUSE wrapper |
 | [kernel](https://github.com/EFI64-DOS/kernel) | Native kernel, console, filesystems, shell and directory bridge |
+| [installer](https://github.com/EFI64-DOS/installer) | Kernel installer, partition planner and customizable file manifest |
 | [emu2](https://github.com/EFI64-DOS/emu2) | DOS emulator, JIT and compatibility headers |
 | [avian](https://github.com/EFI64-DOS/avian) | Java VM, host type generator, class library and kernel integration |
 | [zlib](https://github.com/EFI64-DOS/zlib) | Compression routines linked into the kernel |
 | [newlib](https://github.com/EFI64-DOS/newlib) | Native C runtime and SDK headers |
 | [curses](https://github.com/EFI64-DOS/curses) | PDCursesMod library and EFI64-DOS terminal backend |
 | [doom](https://github.com/EFI64-DOS/doom) | DoomGeneric port and platform adapter |
+| [tinycc](https://github.com/EFI64-DOS/tinycc) | EDOS v1 C compiler for macOS and EFI64-DOS, bundled as `TCC.EXE` with `DEMO.C` |
 | [quake](https://github.com/EFI64-DOS/quake) | QuakeGeneric port and platform adapter |
 | [test](https://github.com/EFI64-DOS/test) | Native example executables, Java example and DOS assembly programs |
-| [qemu](https://github.com/EFI64-DOS/qemu) | FAT and ISO image builders |
+| [qemu](https://github.com/EFI64-DOS/qemu) | FAT, EFS and ISO image builders |
 
 ## Source license
 
@@ -58,13 +61,13 @@ cmake --build cmake-build-debug --target KERNEL.EXE -j4
 cmake --build cmake-build-debug --target bootdisk legacy -j4
 ```
 
-During configuration each dependency's `CMakeLists.txt` passes a pinned revision and any local patch to [the fetch helper](cmake/Dependencies.cmake). It downloads missing trees from GitHub and applies the [`emu2/emu2.patch`](https://github.com/EFI64-DOS/emu2/blob/main/emu2.patch), [`avian/avian.patch`](https://github.com/EFI64-DOS/avian/blob/main/avian.patch), [`doom/doomgeneric.patch`](https://github.com/EFI64-DOS/doom/blob/main/doomgeneric.patch) and [`newlib/newlib.patch`](https://github.com/EFI64-DOS/newlib/blob/main/newlib.patch) patches. Existing checkouts are left in place. Preserve local edits and move the corresponding `upstream/` aside before changing a pin or patch. Keep changes intended for publication in the owning project's patch.
+During configuration each dependency's `CMakeLists.txt` passes a pinned revision and any local patch to [the fetch helper](cmake/Dependencies.cmake). It downloads missing trees from GitHub and applies the [`emu2/emu2.patch`](https://github.com/EFI64-DOS/emu2/blob/main/emu2.patch), [`avian/avian.patch`](https://github.com/EFI64-DOS/avian/blob/main/avian.patch), [`doom/doomgeneric.patch`](https://github.com/EFI64-DOS/doom/blob/main/doomgeneric.patch) and [`newlib/newlib.patch`](https://github.com/EFI64-DOS/newlib/blob/main/newlib.patch) patches. TinyCC applies its EDOS patch to a build-directory copy. Existing checkouts are left in place. Preserve local edits and move the corresponding `upstream/` aside before changing a pin or patch. Keep changes intended for publication in the owning project's patch.
 
-Build the standalone ports with `cmake --build cmake-build-debug --target CURSES.EXE DOOM.EXE QUAKE.EXE -j4`. The build does not fetch game data or add these executables to the boot disk.
+Build the standalone ports with `cmake --build cmake-build-debug --target CURSES.EXE DOOM.EXE QUAKE.EXE -j4`. The boot images include these executables. Supply game data separately.
 
 ### Install the userland SDK
 
-Use a fresh build directory for the SDK. `BUILD_BUNDLED_APPS` defaults to `ON`. Turning it off skips the DoomGeneric and QuakeGeneric downloads, disables all five native application targets and omits the samples from the boot disk. PDCursesMod remains a library dependency.
+Use a fresh build directory for the SDK. `BUILD_BUNDLED_APPS` defaults to `ON`. Turning it off skips the DoomGeneric and QuakeGeneric downloads, omits the six guest applications and the demo source from the boot images, and keeps the host EDOS linker and PDCursesMod for the SDK. Keep the `tinycc` checkout in both configurations.
 
 ```sh
 cmake -S system -B build/sdk -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/system/x86_64-efi-toolchain.cmake" \
@@ -74,7 +77,7 @@ cmake --install build/sdk --prefix "$PWD/build/stage"
 sudo cmake --install build/sdk --prefix /usr/local/efi64dos-sdk
 ```
 
-The last command installs system-wide. Skip it to use the staged SDK directly. A new build defaults to `/usr/local/efi64dos-sdk`. Use an explicit `--prefix` for older caches. The SDK contains public headers, COFF static libraries, runtime syscall source, CMake targets and the userland toolchain. Keep the target Newlib installation available. See [Build an out-of-tree application](NATIVE_C.md#build-an-out-of-tree-application).
+The last command installs system-wide. Skip it to use the staged SDK directly. A new build defaults to `/usr/local/efi64dos-sdk`. Use an explicit `--prefix` for older caches. The SDK contains public headers, COFF static libraries, runtime syscall source, CMake targets, the userland toolchain and the host `bin/edos-tcc` linker. Clang generates x64 COFF objects. The linker emits EDOS v1 applications directly. The kernel and firmware retain their boot formats. Keep the target Newlib installation available. See [Build an out-of-tree application](NATIVE_C.md#build-an-out-of-tree-application).
 
 To build just one application subproject using the staged SDK, run the following commands from the workspace directory. Replace `doom` with `quake` or `test` as needed.
 
@@ -86,13 +89,31 @@ cmake --build build/doom -j4
 
 ### Native programs
 
-The Newlib checkout supplies the EFI64-DOS application runtime and selected C implementations for the Microsoft x64 ABI. CMake still links the installed target archives. Build just the sample with `cmake --build cmake-build-debug --target HELLO.EXE`. The `bootdisk` target includes both `HELLO.EXE` and [SKETCH.EXE](https://github.com/EFI64-DOS/test/blob/main/src/sketch.c) at the root of the menu disk.
+The Newlib checkout supplies the EFI64-DOS application runtime and selected C implementations for the Microsoft x64 ABI. The host linker embeds the target Newlib archives. Rebuild and reinstall the SDK after changing Newlib. Build just the sample with `cmake --build cmake-build-debug --target HELLO.EXE`. With `BUILD_BUNDLED_APPS=ON`, both boot images include `HELLO.EXE`, `SKETCH.EXE`, `CURSES.EXE`, `DOOM.EXE`, `QUAKE.EXE`, `TCC.EXE` and `DEMO.C` on EFS. Supply your own game data.
 
-Native API version 4 adds [non-blocking key press and release events](NATIVE_C.md#poll-key-presses-and-releases). Programs can also use [monotonic clocks](NATIVE_C.md#measure-elapsed-time), Newlib file streams on mounted FAT drives and framebuffer drawing through [`newlib/include/efi64dos.h`](https://github.com/EFI64-DOS/newlib/blob/main/include/efi64dos.h). Rebuild the kernel and native applications together. If an older local `newlib/upstream` lacks `kbd_poll_event` in `newlib/libc/sys/efi64dos/syscalls.c`, preserve your changes and move that checkout aside before configuring again. CMake will fetch the pinned source and apply the updated patch.
+Native API version 4 adds [non-blocking key press and release events](NATIVE_C.md#poll-key-presses-and-releases). Programs can also use [monotonic clocks](NATIVE_C.md#measure-elapsed-time), Newlib file streams on mounted FAT and EFS drives and framebuffer drawing through [`newlib/include/efi64dos.h`](https://github.com/EFI64-DOS/newlib/blob/main/include/efi64dos.h). Rebuild the kernel and native applications together. If an older local `newlib/upstream` lacks `kbd_poll_event` in `newlib/libc/sys/efi64dos/syscalls.c`, preserve your changes and move that checkout aside before configuring again. CMake will fetch the pinned source and apply the updated patch.
 
 See [Writing native C programs](NATIVE_C.md) for examples using `int main(void)` and `int main(int argc, char **argv)`, build instructions, supported Newlib functions and current limitations.
 
-The build generates `cmake-build-debug/classpath.jar` from Avian sources. For Java commands, place it at the root of the guest's C: drive before preparing a new installation. Preserve any existing Windows sector store and its underlying FAT layout. The kernel build also stages the kernel in `qemu/esp/EFI/BOOT`.
+The build packages Avian's `classpath.jar` on EFS. Rebuild `bootdisk` or `bootiso` after changing the kernel, applications, boot files or installer.
+
+## Boot volumes and file commands
+
+The firmware loaders pass the EFS volume identifier to the kernel. On the dual-firmware disk, the boot EFS volume becomes `C:` even when other data disks are attached. It contains `KERNEL.EXE`, `AUTOEXEC.BAT`, the applications, `classpath.jar` and the installation manifest `INSTALL.LST`. The FAT16 ESP contains only `EFI/BOOT/BOOTX64.EFI` and `blcfg.plist`. On a standalone image it is `D:`. Both loaders resolve the kernel path on EFS with exact spelling. Rebuild old images before using this layout. Avoid attaching duplicate clones of one boot image at the same time.
+
+Try these commands on a disposable writable disk image.
+
+```bat
+dir C:\
+dir D:\
+mkdir C:\DOCS
+copy C:\AUTOEXEC.BAT C:\DOCS\START.TXT
+type C:\DOCS\START.TXT
+ren C:\DOCS\START.TXT C:\DOCS\SAVED.TXT
+del C:\DOCS\SAVED.TXT
+```
+
+Quote paths containing spaces. Copy and rename require a new destination filename. Rename operates within a drive. Use [efsfuse](https://github.com/EFI64-DOS/efs#mount-an-image-with-fuse) with the VM stopped to edit the EFS partition from the host. Back up the image before changing the kernel.
 
 ## Run
 
@@ -105,7 +126,32 @@ qemu-system-x86_64 -m 512 -vga std \
 
 For UEFI, add `-bios /path/to/OVMF.fd` using your own firmware. Select the DOS prompt and run `hello.exe`. Type a few letters, press `z` to exit, then run `ver` to confirm the shell resumed. Run `sketch.exe` to draw with the keyboard. Press `S` to save and `Q` to quit. Snapshot mode discards changes when QEMU exits. Edit [`boot/blcfg.plist`](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist) and rebuild `bootdisk` to change the kernel path or menu entries. Each entry may run up to four shell commands. Only use trusted kernels and startup commands.
 
-The Windows menu option requires a separately installed, licensed copy of Windows on a FAT drive. To use an existing QEMU ESP directory, append `-drive format=raw,file=fat:rw:qemu/esp` to the command above. This drive is writable and takes C: in place of the menu disk. Back it up and run only one VM against it at a time. No operating system media, product keys or firmware are included.
+Attach an additional FAT drive with `-drive format=raw,file=fat:rw:qemu/esp` for guest data. It receives a later drive letter. The Windows menu example assumes a separately installed Windows tree and may require changes to its drive paths. No Windows media, product keys or firmware are included.
+
+### Install EFI64-DOS
+
+**Back up the target first.** The kernel's PDCursesMod installer writes boot code and reformats the selected region. Use a new virtual disk for a first installation. Run the following commands with a new filename.
+
+```sh
+cmake --build cmake-build-debug --target bootiso -j4
+qemu-img create -f raw installed.img 128M
+qemu-system-x86_64 -m 512 -boot order=d -cdrom cmake-build-debug/efi64dos.iso \
+  -drive format=raw,if=ide,file=installed.img
+```
+
+1. Choose **Install EFI64-DOS** from the menu or enter `install` at the shell. The installer is built into the kernel and remains available with bundled apps disabled.
+2. Use **J/K** to select a physical disk by number, capacity, model and serial. Press **Enter**. The running system disk is protected.
+3. Press **W** to replace the whole disk layout. For a partial install, select a primary partition with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare primary slot. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
+4. To prepare another layout, **D** removes the selected slot from the plan. **C** creates an installation region in an empty slot using the largest aligned gap. Enter its size in MiB, then press **I**. Changes stay in memory until installation. **Q** discards the plan.
+5. Select files with **J/K** and toggle optional entries with **Space**. Press **Enter** to review. Edit [installer/INSTALL.LST](https://github.com/EFI64-DOS/installer/blob/main/INSTALL.LST) or set `-DINSTALLER_MANIFEST=/path/to/profile` to change the choices when building media.
+6. Review the target, removed entries and final table. The installer replaces the MBR boot code, active flags and sectors 1–48. Type the displayed confirmation, for example `install 0`, and press **Enter**. The installer verifies writes and commits the new partition table last. An interrupted install can leave the disk unusable.
+7. After completion, power off, detach the installer medium and boot the target.
+
+```sh
+qemu-system-x86_64 -m 512 -drive format=raw,if=ide,file=installed.img
+```
+
+The installer supports 512-byte-sector IDE and AHCI disks within the kernel's addressing limits. It handles primary MBR partitions and refuses GPT, extended partitions, overlapping layouts and ambiguous ESP/EFS combinations. It uses the generated system media's 16 MiB ESP and `C:\INSTALL.LST`, whose first line is the kernel path. Extra personal files on EFS are excluded. After writing starts, restart before using the target.
 
 ### Boot from ISO or CD-ROM
 
@@ -117,15 +163,15 @@ qemu-system-x86_64 -m 512 -vga std -boot order=d \
   -cdrom cmake-build-debug/efi64dos.iso
 ```
 
-For UEFI, add `-bios /path/to/OVMF.fd`. For physical media, burn `efi64dos.iso` as a disc image. Use the existing `efi64dos.img` for USB drives. Both CD boot entries use the same FAT16 boot volume and boot menu ([`boot/blcfg.plist`](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist)). The shell sees the read-only outer ISO9660 filesystem. The kernel supports IDE ATAPI and SATA AHCI optical drives.
+For UEFI, add `-bios /path/to/OVMF.fd`. For physical media, burn `efi64dos.iso` as a disc image. Use the existing `efi64dos.img` for USB drives. Both CD boot entries share a FAT16 boot menu and an adjacent EFS kernel region in the El Torito image ([`boot/blcfg.plist`](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist)). The shell sees the read-only outer ISO9660 filesystem. The kernel supports IDE ATAPI and SATA AHCI optical drives.
 
-On CD boot the shell selects the first disc marked with the `EFI64DOS` system identifier. Attach only one such disc. It becomes `C:` on a CD-only system or the next drive after all FAT volumes. With one hard disk, for example, startup runs from `D:\AUTOEXEC.BAT`. Change to `C:` to write files. If the boot disc cannot be mounted, the shell skips automatic commands.
+On CD boot the kernel mounts the El Torito EFS region read-only as `C:`. It mounts the outer ISO9660 filesystem after all disk volumes. Attach only one EFI64-DOS CD at a time. Startup commands run from `C:\AUTOEXEC.BAT` and are skipped if the system EFS cannot be verified.
 
 ### AUTOEXEC.BAT
 
-The shell runs the root startup file once before the selected menu entry's commands. Disk boots use the mounted FAT `C:\AUTOEXEC.BAT`. Inserting a CD during a disk boot does not start its script. Only use trusted startup media.
+The shell runs the root startup file once before the selected menu entry's commands. Disk boots use `C:\AUTOEXEC.BAT` on the first mounted disk volume. Inserting a CD during a disk boot does not start its script. Only use trusted startup media.
 
-Edit [`boot/AUTOEXEC.BAT`](https://github.com/EFI64-DOS/boot/blob/main/AUTOEXEC.BAT) and rebuild `bootdisk` or `bootiso`. To use another file, configure with `-DAUTOEXEC_FILE=/absolute/path/to/AUTOEXEC.BAT`. Set `-DAUTOEXEC_FILE=` to omit it. For the separate QEMU directory-backed FAT drive, place the file directly in `qemu/esp/`.
+Edit [`boot/AUTOEXEC.BAT`](https://github.com/EFI64-DOS/boot/blob/main/AUTOEXEC.BAT) and rebuild `bootdisk` or `bootiso`. To use another file, configure with `-DAUTOEXEC_FILE=/absolute/path/to/AUTOEXEC.BAT`. Set `-DAUTOEXEC_FILE=` to omit it.
 
 ```bat
 @ECHO OFF

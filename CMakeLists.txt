@@ -11,13 +11,21 @@ include(cmake/Dependencies.cmake)
 
 # Each component is a sibling checkout with its own build directory.
 get_filename_component(EFI64DOS_WORKSPACE "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
-set(components shared boot newlib curses kernel emu2 zlib avian)
-if(BUILD_BUNDLED_APPS)
-    list(APPEND components test doom quake)
-endif()
-list(APPEND components legacy)
-foreach(component IN LISTS components)
+foreach(component shared boot newlib curses kernel installer emu2 zlib avian tinycc)
     add_subdirectory("${EFI64DOS_WORKSPACE}/${component}" "${component}")
 endforeach()
+
+# Only switch linker after defining the firmware and kernel targets.
+set(EFI64DOS_EDOS_LINKER "${CMAKE_BINARY_DIR}/tinycc/edos-tcc")
+include(cmake/EdosLink.cmake)
+if(BUILD_BUNDLED_APPS)
+    foreach(component test doom quake)
+        add_subdirectory("${EFI64DOS_WORKSPACE}/${component}" "${component}")
+    endforeach()
+    foreach(app HELLO SKETCH CURSES DOOM QUAKE)
+        add_dependencies(${app}.EXE host-tcc)
+    endforeach()
+endif()
+add_subdirectory("${EFI64DOS_WORKSPACE}/legacy" legacy)
 
 include(cmake/InstallSDK.cmake)
