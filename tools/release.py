@@ -51,7 +51,7 @@ def stage(src):
             paths += [f for f in files if f.endswith((".h", ".c", ".def"))]
         export(upstream, dest / "upstream", pin, paths)
         for patch in patches:
-            subprocess.run(["git", "apply", "--no-index", dest / patch],
+            subprocess.run(["patch", "-s", "-p1", "-i", dest / patch],
                            cwd=dest / "upstream", check=True)
     (src / "SOURCES.txt").write_text("\n".join(versions) + "\n")
 
