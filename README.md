@@ -11,7 +11,7 @@ Run these commands from the directory where you want to create the workspace. If
 ```sh
 mkdir -p efi64dos-workspace
 cd efi64dos-workspace
-for repo in system boot legacy shared efs kernel installer net emu2 avian zlib newlib curses qemu test doom quake tinycc; do
+for repo in system boot legacy shared efs kernel installer net lwip emu2 avian zlib newlib curses qemu test doom quake nano tinycc; do
   if [ ! -d "$repo" ]; then
     git clone "https://github.com/EFI64-DOS/$repo.git" "$repo" || break
   fi
@@ -20,7 +20,7 @@ done
 
 Run the remaining commands from `efi64dos-workspace/`. In CLion, open `system/CMakeLists.txt` for the combined build. The workspace directory itself does not need a Git repository.
 
-For a [build without bundled applications](#install-the-userland-sdk), omit `test`, `doom` and `quake` from the loop and configure with `-DBUILD_BUNDLED_APPS=OFF`. CMake fetches third-party sources into each component’s ignored `upstream/` directory. The organization repositories are independent checkouts, so `git clone --recursive` on `system` alone will not populate the workspace.
+For a [build without bundled applications](#install-the-userland-sdk), omit `test`, `doom`, `nano` and `quake` from the loop and configure with `-DBUILD_BUNDLED_APPS=OFF`. CMake fetches third-party sources into each component’s ignored `upstream/` directory. The organization repositories are independent checkouts, so `git clone --recursive` on `system` alone will not populate the workspace.
 
 ## Workspace layout
 
@@ -33,12 +33,14 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 | [efs](https://github.com/EFI64-DOS/efs) | EFS1 kernel driver, boot reader, image tool and read/write FUSE wrapper |
 | [kernel](https://github.com/EFI64-DOS/kernel) | Native kernel, console, filesystems, shell and directory bridge |
 | [net](https://github.com/EFI64-DOS/net) | Polled Intel and Realtek Ethernet drivers, kernel HAL and shell diagnostics |
+| [lwip](https://github.com/EFI64-DOS/lwip) | IPv4 stack, DHCP, DNS, TCP and UDP kernel support |
 | [installer](https://github.com/EFI64-DOS/installer) | Kernel installer, partition planner and customizable file manifest |
 | [emu2](https://github.com/EFI64-DOS/emu2) | DOS emulator, JIT and compatibility headers |
 | [avian](https://github.com/EFI64-DOS/avian) | Java VM, host type generator, class library and kernel integration |
 | [zlib](https://github.com/EFI64-DOS/zlib) | Compression routines linked into the kernel |
 | [newlib](https://github.com/EFI64-DOS/newlib) | Native C runtime and SDK headers |
 | [curses](https://github.com/EFI64-DOS/curses) | PDCursesMod library and EFI64-DOS terminal backend |
+| [nano](https://github.com/EFI64-DOS/nano) | GNU nano editor port |
 | [doom](https://github.com/EFI64-DOS/doom) | DoomGeneric port and platform adapter |
 | [tinycc](https://github.com/EFI64-DOS/tinycc) | EDOS v1 C compiler for macOS and EFI64-DOS, bundled as `TCC.EXE` with `DEMO.C` |
 | [quake](https://github.com/EFI64-DOS/quake) | QuakeGeneric port and platform adapter |
@@ -68,7 +70,7 @@ Build the standalone ports with `cmake --build cmake-build-debug --target CURSES
 
 ### Install the userland SDK
 
-Use a fresh build directory for the SDK. `BUILD_BUNDLED_APPS` defaults to `ON`. Turning it off skips the DoomGeneric and QuakeGeneric downloads, omits the six guest applications and the demo source from the boot images, and keeps the host EDOS linker and PDCursesMod for the SDK. Keep the `tinycc` checkout in both configurations.
+Use a fresh build directory for the SDK. `BUILD_BUNDLED_APPS` defaults to `ON`. Turning it off skips the DoomGeneric, nano and QuakeGeneric downloads, omits the seven guest applications and the demo source from the boot images, and keeps the host EDOS linker and PDCursesMod for the SDK. Keep the `tinycc` checkout in both configurations.
 
 ```sh
 cmake -S system -B build/sdk -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/system/x86_64-efi-toolchain.cmake" \
@@ -88,10 +90,10 @@ cmake -S doom -B build/doom -G Ninja \
 cmake --build build/doom -j4
 ```
 
-To rebuild all six applications against the installed SDK, run
+To rebuild all seven applications against the installed SDK, run
 
 ```sh
-for app in test doom quake tinycc; do
+for app in test doom quake nano tinycc; do
   cmake -S "$app" -B "build/system-sdk-apps/$app" \
     -DCMAKE_TOOLCHAIN_FILE=/usr/local/efi64dos-sdk/lib/cmake/efi64dos/efi64dos-toolchain.cmake &&
   cmake --build "build/system-sdk-apps/$app" -j4 || exit 1
@@ -107,22 +109,30 @@ setup and kernel raw frame API.
 
 ### Network time
 
-Run `ntp` without arguments to see UTC and whether the clock is synthetic.
-To set it, use `ntp SERVER_IP LOCAL_IP [GATEWAY_IP]`. Supply the IPv4 address
-assigned to the guest on `net0`. Use the gateway only for an off-link server.
-For example, on a LAN with a time server at 192.168.1.20 and a guest assigned
-192.168.1.50, run
+With a supported NIC and DHCP service, one command sets the clock.
 
 ```bat
-ntp 192.168.1.20 192.168.1.50
+ntp pool.ntp.org
 ```
 
-The command opens the NIC if needed, resolves the next hop with ARP and
-requests a single SNTP sample over UDP port 123. It accepts plain 48-byte
-server replies with dates in 2020–2099. There is no DHCP or DNS lookup.
-Invalid replies and timeouts leave the previous clock running.
+The guest acquires a lease on `net0`, checks for address conflicts, resolves
+the hostname through the DHCP-provided DNS server and requests a UTC sample
+over UDP port 123. Expect several seconds on the first run. A numeric server
+address also works. The command leaves the clock unchanged on failure.
 
-To synchronize at startup, put the command with your own addresses in
+Run `ntp` to see UTC and its source, `dhcp` to acquire or display a lease,
+and `dns pool.ntp.org` to check name resolution. Use `net off` to release
+the lease and close the NICs. QEMU user networking normally supplies DHCP
+and DNS. The gateway itself need not provide NTP.
+
+For a network without DHCP, use `ntp SERVER_IP LOCAL_IP [GATEWAY_IP]`.
+This replaces any active DHCP configuration. Supply an assigned local IP
+and include the gateway for an off-link server. For example, to query a
+local time server on a network using the documentation prefix, run
+`ntp 192.0.2.20 192.0.2.50`. The client accepts plain 48-byte SNTP replies
+with dates in 2020–2099.
+
+To synchronize at startup, put `ntp pool.ntp.org` in
 `C:\AUTOEXEC.BAT` before applications that check certificate dates.
 The adjustment lasts until reboot. There is no periodic resynchronization.
 Use a trusted server and network. Plain SNTP is [unauthenticated](https://www.rfc-editor.org/rfc/rfc8633.html#section-4).
@@ -161,13 +171,36 @@ Quote paths containing spaces. Copy and rename require a new destination filenam
 Boot the generated menu disk alone with SeaBIOS in QEMU.
 
 ```sh
-qemu-system-x86_64 -m 512 -vga std \
+qemu-system-x86_64 -m 512 -vga std -nic user,model=e1000 \
   -drive format=raw,snapshot=on,file=cmake-build-debug/efi64dos.img
 ```
 
 For UEFI, add `-bios /path/to/OVMF.fd` using your own firmware. Select the DOS prompt and run `hello.exe`. Type a few letters, press `z` to exit, then run `ver` to confirm the shell resumed. Run `sketch.exe` to draw with the keyboard. Press `S` to save and `Q` to quit. Snapshot mode discards changes when QEMU exits. Edit [`boot/blcfg.plist`](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist) and rebuild `bootdisk` to change the kernel path or menu entries. Each entry may run up to four shell commands. Only use trusted kernels and startup commands.
 
 Attach an additional FAT drive with `-drive format=raw,file=fat:rw:qemu/esp` for guest data. It receives a later drive letter. The Windows menu example assumes a separately installed Windows tree and may require changes to its drive paths. No Windows media, product keys or firmware are included.
+
+### Installer-only release
+
+Build with `cmake --build cmake-build-debug --target installer-iso -j4`.
+The core installs offline. The [network profile](https://github.com/EFI64-DOS/installer/blob/main/NETWORK.LST)
+offers HELLO, SKETCH, CURSES, GNU nano, Doom and Quake as optional guest builds.
+Space selects a program. Enter downloads only selected source packages from
+GitHub, checks pinned hashes and runs guest TinyCC before the final disk review.
+Online builds require DHCP, DNS, NTP, HTTPS and RDRAND. For a new disposable disk use
+
+```sh
+qemu-img create -f raw disposable.img 128M
+qemu-system-x86_64 -cpu max -m 512 -nic user,model=e1000 -boot order=d \
+  -cdrom cmake-build-debug/EFI64DOS-Installer.iso -drive if=ide,format=raw,file=disposable.img
+```
+
+For publication, first configure the workspace to fetch dependencies.
+Run `python3 system/tools/release.py build/release` with a fresh output directory
+and clean component commits. Publish only `build/release/EFI64DOS-Installer.iso`.
+Its ISO root includes NOTICES.TXT and SOURCE.TGZ with the build inputs and
+revision list. Extract the archive and configure with `-DBUILD_BUNDLED_APPS=OFF`.
+Host tools and installed libraries are still required. GNU nano is GPLv3 or
+later and is downloaded only on request. Game data is separate.
 
 ### Install EFI64-DOS
 
