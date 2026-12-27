@@ -1,0 +1,28 @@
+# Userland only. Use the installed copy to locate a relocated SDK automatically.
+set(CMAKE_SYSTEM_NAME Generic)
+set(CMAKE_SYSTEM_PROCESSOR x86_64)
+set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+set(CMAKE_C_COMPILER /opt/homebrew/opt/llvm/bin/clang)
+set(CMAKE_C_COMPILER_TARGET x86_64-unknown-windows)
+set(CMAKE_AR /opt/homebrew/opt/llvm/bin/llvm-ar)
+set(CMAKE_RANLIB /opt/homebrew/opt/llvm/bin/llvm-ranlib)
+set(CMAKE_LINKER /opt/homebrew/opt/lld/bin/lld-link)
+set(CMAKE_C_FLAGS_INIT "-ffreestanding -fno-stack-protector -mno-stack-arg-probe -fshort-wchar -mno-red-zone -mcmodel=small")
+set(CMAKE_C_LINK_EXECUTABLE
+    "${CMAKE_LINKER} <LINK_FLAGS> -out:<TARGET> <OBJECTS> <LINK_LIBRARIES>")
+
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/efi64dosConfig.cmake")
+    get_filename_component(_sdk "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+else()
+    set(_sdk /usr/local/efi64dos-sdk)
+endif()
+set(EFI64DOS_SDK_ROOT "${_sdk}" CACHE PATH "EFI64-DOS SDK prefix")
+set(NEWLIB_DIR "/usr/local/efi64dos-newlib/x86_64-elf" CACHE PATH "EFI64-DOS Newlib target root")
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES EFI64DOS_SDK_ROOT NEWLIB_DIR)
+# The SDK and Newlib are separate target roots. Never search the host SDK for libraries.
+set(CMAKE_FIND_ROOT_PATH "${EFI64DOS_SDK_ROOT}" "${NEWLIB_DIR}")
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+list(PREPEND CMAKE_PREFIX_PATH "${EFI64DOS_SDK_ROOT}")

@@ -1,0 +1,37 @@
+# Populate only missing trees. Stage outside the destination so a failed
+# fetch or patch never leaves an apparently usable dependency.
+function(prepare_source name repo revision marker)
+    set(dest "${CMAKE_CURRENT_SOURCE_DIR}/upstream")
+    if(EXISTS "${dest}/${marker}")
+        return()
+    elseif(EXISTS "${dest}")
+        message(FATAL_ERROR "Incomplete ${name} checkout at ${dest}. Preserve local changes before moving it aside.")
+    endif()
+    find_package(Git REQUIRED)
+    string(RANDOM LENGTH 12 suffix)
+    set(stage "${dest}.tmp-${suffix}")
+    message(STATUS "Fetching ${repo} at ${revision}")
+    execute_process(COMMAND "${GIT_EXECUTABLE}" init -q "${stage}" RESULT_VARIABLE result)
+    if(result STREQUAL "0")
+        execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${stage}" remote add origin
+                        "https://github.com/${repo}.git" RESULT_VARIABLE result)
+    endif()
+    if(result STREQUAL "0")
+        execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${stage}" fetch --depth=1 origin "${revision}"
+                        RESULT_VARIABLE result)
+    endif()
+    if(result STREQUAL "0")
+        execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${stage}" checkout -q --detach "${revision}"
+                        RESULT_VARIABLE result)
+    endif()
+    if(result STREQUAL "0" AND ARGC GREATER 4)
+        message(STATUS "Applying ${ARGV4}")
+        execute_process(COMMAND "${GIT_EXECUTABLE}" -C "${stage}" apply --whitespace=nowarn
+                        "${CMAKE_CURRENT_SOURCE_DIR}/${ARGV4}" RESULT_VARIABLE result)
+    endif()
+    if(NOT result STREQUAL "0" OR NOT EXISTS "${stage}/${marker}")
+        file(REMOVE_RECURSE "${stage}")
+        message(FATAL_ERROR "Could not prepare ${name}. See the Git error above.")
+    endif()
+    file(RENAME "${stage}" "${dest}")
+endfunction()

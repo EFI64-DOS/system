@@ -1,0 +1,9 @@
+@PACKAGE_INIT@
+
+# The target archives and headers belong to the separate Newlib installation.
+set_and_check(efi64dos_NEWLIB_INCLUDE "@NEWLIB_DIR@/include")
+set_and_check(efi64dos_LIBC "@NEWLIB_DIR@/lib/libc.a")
+set_and_check(efi64dos_LIBM "@NEWLIB_DIR@/lib/libm.a")
+set_and_check(efi64dos_SYSCALLS "${PACKAGE_PREFIX_DIR}/share/efi64dos/syscalls.c")
+include("${CMAKE_CURRENT_LIST_DIR}/efi64dosTargets.cmake")
+check_required_components(efi64dos)
