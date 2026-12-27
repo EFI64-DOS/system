@@ -14,7 +14,7 @@ inputs = {
     "emu2": "src LICENSE README.md",
     "installer": "include library LICENSE",
     "lwip": "src COPYING",
-    "newlib": "newlib/libc/stdio newlib/libc/string/local.h newlib/libc/stdlib/local.h newlib/libc/string/memcpy.c newlib/libc/string/memset.c COPYING.NEWLIB",
+    "newlib": "newlib/libc/stdio newlib/libc/ctype/local.h newlib/libc/locale/setlocale.h newlib/libc/string/local.h newlib/libc/stdlib/local.h newlib/libc/string/memcpy.c newlib/libc/string/memset.c COPYING.NEWLIB",
     "tinycc": "include COPYING",
     "zlib": "LICENSE",
 }
