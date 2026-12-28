@@ -46,21 +46,13 @@ static int request(unsigned op,OsAccount *a) {
     return rc;
 }
 
+#include "security/pam_appl.h"
 static inline int session(OsAccount *a,unsigned op) {
-    if ((op==ACCOUNT_LOGIN || getuid()) &&
-        input("Password: ",a->password,sizeof a->password,1)) return 1;
-    if (request(op,a)) { puts("Authentication failed"); return 1; }
-    if (setgid(a->gid) || setuid(a->uid) || efi64dos_syscall(SYS_CHDIR,(uintptr_t)a->home,0,0)) {
-        perror("session");
-        return 1;
-    }
-    char user[48],home[144],shell[144];
-    snprintf(user,sizeof user,"USER=%s",a->name);
-    snprintf(home,sizeof home,"HOME=%s",a->home);
-    snprintf(shell,sizeof shell,"SHELL=%s",a->shell);
-    char *env[]={user,home,shell,"PATH=C:/bin;C:/usr/bin",NULL};
-    char *args[]={a->shell,NULL};
-    execve(a->shell,args,env);
-    perror("shell");
+    pam_handle_t *p=NULL;
+    int rc=pam_start(op==ACCOUNT_LOGIN?"login":"su",a->name,&conv,&p);
+    if (!rc) rc=pam_authenticate(p,0);
+    if (!rc) rc=pam_open_session(p,0);
+    if (p) pam_end(p,rc);
+    puts("Authentication failed");
     return 1;
 }

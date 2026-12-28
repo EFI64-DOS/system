@@ -1,14 +1,14 @@
 # Writing native C programs for EFI64-DOS
 
-To try C directly at the EFI64-DOS prompt on a writable disk, run `tcc demo.c -o demo.exe` followed by `demo.exe test`. The [TinyCC port](https://github.com/EFI64-DOS/tinycc) produces EDOS v1 executables with statically linked Newlib, libm, and EFI64-DOS startup and syscalls. The compiler embeds the headers and archives. Run `tcc -c unit.c -o unit.o`, `tcc -ar libunit.a unit.o`, then `tcc main.c libunit.a -o app.exe` to link a library. Place each archive after the code that needs it. The SDK CMake workflow also emits EDOS v1 by default.
+To try C directly at the EFI64-DOS prompt on a writable disk, run `tcc demo.c -o demo.exe` followed by `demo.exe test`. The [TinyCC port](https://github.com/EFI64-DOS/tinycc) produces EDOS v1 executables with statically linked musl with math, and EFI64-DOS startup and syscalls. The compiler embeds the headers and archives. Run `tcc -c unit.c -o unit.o`, `tcc -ar libunit.a unit.o`, then `tcc main.c libunit.a -o app.exe` to link a library. Place each archive after the code that needs it. The SDK CMake workflow also emits EDOS v1 by default.
 
 Use `int main(void)` for interactive programs and `int main(int argc, char **argv)` for commands that accept arguments. Native programs can [poll keyboard events](#poll-key-presses-and-releases), print text, allocate memory, [measure time](#measure-elapsed-time), [work with FAT and EFS files](#read-and-write-fat-and-efs-files) and [draw on the framebuffer](#draw-on-the-framebuffer).
 
-**Rebuild the kernel and native executables together for API version 4.** A version mismatch returns −99 at startup. See the [build instructions](README.md#build) if you have a previous Newlib checkout.
+**Rebuild the kernel and native executables together for API version 4.** A version mismatch returns −99 at startup. See the [build instructions](README.md#build) if you have an older SDK.
 
 ## Build an out-of-tree application
 
-[Install the SDK](README.md#install-the-userland-sdk) once on the Apple Silicon build host. A separate C project needs CMake, a build tool, Homebrew LLVM, and the matching Newlib installation at `/usr/local/efi64dos-newlib/x86_64-elf`. It does not need a kernel checkout, JDK or firmware headers.
+[Install the SDK](README.md#install-the-userland-sdk) once on the Apple Silicon build host. A separate C project needs CMake, a build tool, Homebrew LLVM and the installed musl SDK. It does not need a kernel checkout, JDK or firmware headers.
 
 Put `main.c` and the following `CMakeLists.txt` in your application repository.
 
@@ -29,7 +29,7 @@ cmake --build build -j4
 
 Use the absolute staging prefix for `SDK` to build without an administrator install. Start with a fresh build directory when changing toolchains. The installed toolchain locates the adjacent package automatically. The output `build/GREET.EXE` is a native x86-64 EDOS executable for the EFI64-DOS loader. Copy it to a guest FAT or EFS volume while the VM is stopped.
 
-For curses, link `EFI64DOS::pdcurses` in place of `EFI64DOS::runtime`. It brings in the runtime automatically. Both targets supply Newlib and the native ABI flags. The SDK compiles its installed `syscalls.c` once per executable so `target_compile_definitions(GREET.EXE PRIVATE EFI64DOS_HEAP_SIZE=16777216)` selects a 16 MiB heap. Use that setting for both game ports. Keep the platform adapter and upstream source selection in each application's repository.
+For curses, link `EFI64DOS::pdcurses` in place of `EFI64DOS::runtime`. It brings in the runtime automatically. Both targets supply musl and the native ABI flags. The SDK compiles its installed `syscalls.c` once per executable so `target_compile_definitions(GREET.EXE PRIVATE EFI64DOS_HEAP_SIZE=16777216)` selects a 16 MiB heap. Use that setting for both game ports. Keep the platform adapter and upstream source selection in each application's repository.
 
 ## Run your first program
 
@@ -102,7 +102,7 @@ Use `int` for the return value of `getchar()` so you can distinguish errors from
 
 ## Poll key presses and releases
 
-Use `kbd_poll_event` from `newlib/include/efi64dos.h` when the program needs to keep drawing or updating while nobody is typing. It works in an ordinary `main` linked with `efi64dos_newlib`. You do not need to configure terminal flags.
+Use `kbd_poll_event` from `musl-libc/port/efi64dos.h` when the program needs to keep drawing or updating while nobody is typing. It works in an ordinary `main` linked with `EFI64DOS::runtime`. You do not need to configure terminal flags.
 
 | Return value | Meaning |
 | --- | --- |
@@ -187,11 +187,11 @@ add_executable(CURSES.EXE test/src/curses.c)
 target_link_libraries(CURSES.EXE PRIVATE EFI64DOS::pdcurses)
 ```
 
-The `pdcurses` target exports the header directory and uses the same Newlib clock definitions as native applications. Its ANSI backend uses a fixed 16-color palette and an in-process clipboard. Mouse input and palette changes are unavailable.
+The `pdcurses` target exports the header directory and uses the same musl clock definitions as native applications. Its ANSI backend uses a fixed 16-color palette and an in-process clipboard. Mouse input and palette changes are unavailable.
 
 ## Measure elapsed time
 
-Include `<time.h>` in a program linked with `efi64dos_newlib`. Use `CLOCK_MONOTONIC` for durations, frame timing and timeouts. It starts at kernel clock initialization, is shared by all native programs and never decreases. Two reads can return the same time.
+Include `<time.h>` in a program linked with `EFI64DOS::runtime`. Use `CLOCK_MONOTONIC` for durations, frame timing and timeouts. It starts at kernel clock initialization, is shared by all native programs and never decreases. Two reads can return the same time.
 
 ```c
 #include <stdint.h>
@@ -220,11 +220,11 @@ int main(void) {
 - `clock_gettime` returns 0 on success and −1 on error. Unsupported clock IDs set `errno` to `EINVAL`. A null time output sets `EFAULT`. The nanosecond field ranges from 0 through 999,999,999.
 - `clock_getres(CLOCK_MONOTONIC, &res)` reports the nominal tick resolution. Actual accuracy depends on the timestamp counter. The kernel uses CPU or hypervisor frequency information, then tries PIT channel 2. If neither works, it prints a warning and assumes 1 GHz. Durations can be inaccurate on that fallback.
 - `nanosleep` takes relative seconds and nanoseconds. `usleep` from `<unistd.h>` takes microseconds. Both yield to other runnable threads while waiting and may return later than requested.
-- `CLOCK_REALTIME` and `gettimeofday` start at 2026-01-01 00:00:00 UTC plus uptime. A successful [ntp command](README.md#network-time) steps the shared wall clock to the sampled UTC time. This also affects Newlib `time(NULL)`. Use `CLOCK_MONOTONIC` for intervals across a clock adjustment.
+- `CLOCK_REALTIME` and `gettimeofday` start at 2026-01-01 00:00:00 UTC plus uptime. A successful [ntp command](README.md#network-time) steps the shared wall clock to the sampled UTC time. This also affects musl `time(NULL)`. Use `CLOCK_MONOTONIC` for intervals across a clock adjustment.
 
 ## Read and write FAT and EFS files
 
-Use `<stdio.h>` and normal Newlib streams. Relative names use the shell's current directory. For an explicit drive, use `"C:/DATA/NOTES.TXT"` or `"C:\\DATA\\NOTES.TXT"`. The parent directory must exist. Use 8.3 names for new FAT files. EFS supports names of up to 55 bytes. On a writable system disk, `fopen("C:/NOTES.TXT", "wb")` creates a file on EFS. The CD system volume is read-only. Kernel file sizes are limited to 32 bits, and open files must fit in available memory.
+Use `<stdio.h>` and normal musl streams. Relative names use the shell's current directory. For an explicit drive, use `"C:/DATA/NOTES.TXT"` or `"C:\\DATA\\NOTES.TXT"`. The parent directory must exist. Use 8.3 names for new FAT files. EFS supports names of up to 55 bytes. On a writable system disk, `fopen("C:/NOTES.TXT", "wb")` creates a file on EFS. The CD system volume is read-only. Kernel file sizes are limited to 32 bits, and open files must fit in available memory.
 
 This example **creates or replaces** `NOTE.DAT` in the current directory. It writes four bytes including a zero, seeks back to the beginning, then reads them into a separate buffer.
 
@@ -262,14 +262,14 @@ int main(void) {
 
 - `fread` and `fwrite` return counts of complete items. With an item size of 1 the counts are bytes. Use `feof` and `ferror` to distinguish a short read at end of file from an error.
 - Use `SEEK_SET`, `SEEK_CUR` or `SEEK_END` with `fseek`. A positioning call between reads and writes on an update stream also handles the change of direction. Negative resulting positions fail. This target uses 32-bit signed `long` offsets.
-- `fflush(fp)` sends Newlib's buffered bytes to the kernel's file cache. **Check the return value of `fclose(fp)`** because write-back can fail. To commit while keeping a writable stream open, call `fflush(fp)` followed by `fsync(fileno(fp))` from `<unistd.h>` and check both results.
+- `fflush(fp)` sends musl's buffered bytes to the kernel's file cache. **Check the return value of `fclose(fp)`** because write-back can fail. To commit while keeping a writable stream open, call `fflush(fp)` followed by `fsync(fileno(fp))` from `<unistd.h>` and check both results.
 - The kernel caches FAT and EFS file contents per handle in kernel memory. Close a writer before reopening the same file. Avoid simultaneous writers. There are 29 shared file slots above the three console descriptors.
 - Files must be on a volume mounted by the kernel. Booting via BIOS USB services does not by itself make that USB drive available to applications. Read-only CD volumes reject writes.
 - The QEMU command above uses `snapshot=on`. Writes are visible within the VM until it shuts down. For persistent data, use a separate writable copy of the image without snapshot mode. Rebuilding `bootdisk` can replace the generated image.
 
 ## Draw on the framebuffer
 
-Include `newlib/include/efi64dos.h` and link `efi64dos_newlib`. Coordinates are physical pixels measured from the top left. X increases to the right and Y increases downward. Colors use `0x00RRGGBB`. Drawing clips to the visible display and accounts for hardware row padding and RGB/BGR ordering.
+Include `musl-libc/port/efi64dos.h` and link `EFI64DOS::runtime`. Coordinates are physical pixels measured from the top left. X increases to the right and Y increases downward. Colors use `0x00RRGGBB`. Drawing clips to the visible display and accounts for hardware row padding and RGB/BGR ordering.
 
 | Function | Effect |
 | --- | --- |
@@ -310,7 +310,7 @@ The boot disk includes SKETCH.EXE (`test/src/sketch.c`). Type `sketch.exe` and p
 Rebuild native programs with the matching runtime. Ctrl-C, Ctrl-\\ and
 Ctrl-Z deliver `SIGINT`, `SIGQUIT` and `SIGTSTP` in Ring 3. Use `signal`
 or a zero-initialized `struct sigaction` with `sa_handler`. Nonzero
-signal masks and flags are unsupported. A caught signal can interrupt
+sa_mask and sa_flags fields are unsupported. Use sigprocmask for the thread mask. A caught signal can interrupt
 a read, pipe operation or sleep with `errno == EINTR`. Handlers also run
 during CPU loops. Prefer a flag of type `volatile sig_atomic_t` and do
 cleanup in normal code.
@@ -346,7 +346,7 @@ the updated runtime for these interfaces.
 
 ## Device files
 
-Use `open`, `read`, `write`, `close` or Newlib streams with these paths.
+Use `open`, `read`, `write`, `close` or musl streams with these paths.
 They are character devices. Seeking fails with `ESPIPE`. The kernel
 reserves `/dev` and `/mnt` as virtual directories on C:.
 
@@ -357,6 +357,14 @@ reserves `/dev` and `/mnt` as virtual directories on C:.
 | `/dev/random`, `/dev/urandom` | Both read RDRAND output in chunks of up to 4096 bytes. Writes are discarded. |
 | `/dev/tty` | Opens the calling process's terminal even with redirected standard input. |
 | `/dev/tty1` through `/dev/tty12` | Write to a specific terminal without switching keyboard focus. Reading another session's input fails with `EIO`. |
+
+Windowed consoles use private tty numbers 13 through 20. A program can
+open its own terminal by name or through `/dev/tty`. Rebuild against the
+updated SDK for `isatty()` and `ttyname()` to recognize these devices.
+Use standard file descriptors and ANSI sequences for text applications.
+Window terminals have no linear framebuffer. The GUI uses `SYS_WINDOW_TTY`
+to attach a forked child, read changed text cells, forward input and close
+the session. Only the presenting parent controls its window terminals.
 
 Random reads return `ENODEV` without RDRAND and `EIO` if the hardware
 fails repeated attempts before producing any bytes. Handle short reads.
@@ -414,17 +422,22 @@ New terminals and subsequent boots now start `LOGIN.EXE`. Existing sessions
 keep their credentials. Switch to tty2 with Ctrl-Alt-F2 to try the new login.
 Use `passwd alice` to change a password and `su alice` to start another
 shell. `su` defaults to root. A non-root caller supplies the target password.
-Exit the nested shell to return. Rebuild or update old media with all four
+Exit the nested shell to return. Rebuild or update old media with the matching
 utilities before provisioning an account.
 
-The account service reads the root-owned `C:/etc/passwd` file (0600).
-Each line uses `username:salt:sha256:uid:gid:home:shell`. The digest is
-lowercase hexadecimal SHA-256 over the ASCII salt followed by the password
-bytes. New accounts use `/` and `/bin/sh.exe`. Home and shell paths must
-be absolute Unix paths. The service keeps hashes out of unprivileged
-processes and authorizes one group and user transition after authentication.
-The utilities use non-echoing terminal input, call `setgid` before `setuid`,
-and pass a fresh environment to `execve`.
+The kernel reads `/etc/passwd` (0644) and `/etc/shadow` (0600) on C:.
+The private file holds salted PBKDF2-HMAC-SHA256 verifiers and aging fields.
+Existing private seven-field databases are converted on a successful
+password login or update. Legacy verifiers are upgraded individually on
+password authentication. New accounts receive `/home/NAME` and `/bin/sh.exe`.
+
+Root can also create a locked account with `useradd -u 1001 bob` and set
+its password with `passwd bob`. Use `passwd -l bob`, `passwd -u bob`,
+`passwd -S bob`, `chage -M 90 bob` and `chage -E 22000 bob` to lock,
+unlock, inspect, set maximum password age and set expiry in Unix days.
+The EDOS PAM subset is available via `EFI64DOS::pam` and
+`<security/pam_appl.h>`. See the [shadow port](https://github.com/EFI64-DOS/shadow)
+for the session API and implementation limits.
 
 Include `<unistd.h>` and `<sys/stat.h>`. Real and effective IDs are available
 through `getuid`, `getgid`, `geteuid` and `getegid`. Fork and exec preserve
@@ -435,8 +448,7 @@ immutable inodes remain protected. Non-root access to FAT is read-only.
 The kernel restricts clock changes, reboot, network configuration,
 installer disk operations and cross-user signals to root.
 
-This is an experimental single-CPU system. The password format uses a
-single salted SHA-256 digest. Use disposable credentials. Boot scripts,
+This is an experimental single-CPU system. Use disposable credentials. Boot scripts,
 the boot medium and programs with access to the same terminal remain
 trusted.
 
@@ -505,7 +517,94 @@ int main(void) {
   before waiting and close all unused ends. Reads return zero once buffered
   data is consumed and all writers close. Nonblocking operations that would
   block return −1 with `EAGAIN`. A write without readers fails with `EPIPE`.
-  The OS does not deliver SIGPIPE or support process groups.
+  The OS does not deliver SIGPIPE on a broken pipe.
+
+## Memory, readiness and native threads
+
+Use a matching kernel and SDK. The installed `edos_syscall.h` contains
+the operation numbers and fixed-width argument records. Programs can use
+the following C interfaces through `EFI64DOS::runtime`.
+
+| Header | Operations |
+| --- | --- |
+| `sys/mman.h` | `mmap`, `munmap`, `mprotect`, `msync` |
+| `poll.h`, `sys/select.h` | `poll`, `select`, `FD_SET` and related macros |
+| `sched.h` | `clone`, `gettid`, `set_tid_address` |
+| `linux/futex.h` | `futex` with wait, wake, bitsets, requeue, compare-requeue and wake-op |
+| `asm/prctl.h` | `arch_prctl` with `ARCH_SET_FS`, `ARCH_GET_FS`, `ARCH_SET_GS` and `ARCH_GET_GS` |
+| `signal.h`, `efi64dos.h` | `sigprocmask` and the runtime's `sigreturn` |
+
+### Mapping memory
+
+```c
+#include <sys/mman.h>
+
+int example(void) {
+    char *page = mmap(NULL, 4096, PROT_READ | PROT_WRITE,
+                      MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (page == MAP_FAILED) return 1;
+    page[0] = 42;
+    int failed = mprotect(page, 4096, PROT_READ) || page[0] != 42;
+    return munmap(page, 4096) || failed;
+}
+```
+
+Addresses for fixed mappings, protection changes, unmapping and file
+offsets must be 4096-byte aligned. Lengths round up. Use `MAP_FIXED_NOREPLACE`
+to avoid replacing live pages. The mapping arena excludes the first and
+last GiB of the user slot. Pages are allocated eagerly. `MAP_STACK` and
+`MAP_NORESERVE` are hints. Writable executable mappings are rejected.
+`PROT_NONE` retains data. A destructive change overlapping a sibling's
+active kernel buffer can fail with `EBUSY`.
+
+Private mappings are copy-on-write across fork. Shared mappings retain
+their frames across fork. File mappings retain the open description after
+close. Shared aliases of the same description see the same bytes.
+Use `msync(addr, len, MS_SYNC)` to check writeback errors before unmapping.
+The synchronous backend completes async requests inline. The file backend
+uses a signed 32-bit mapping offset limit. Pages beyond EOF are zero-filled
+and writeback stops at EOF. Separate opens have independent caches.
+Dynamic truncation, cache invalidation across opens and Linux SIGBUS
+semantics beyond EOF remain unsupported.
+
+### Waiting and thread startup
+
+`poll` uses milliseconds, including zero for a probe and negative values
+for an indefinite wait. `select` uses a relative timeval, updates it to
+the remaining time and reports the count of ready bits. Both yield while
+waiting. They support the existing 32 descriptors, including pipes,
+terminal input and regular files. There is no socket readiness backend.
+
+Pass a function, aligned top of a writable stack, flags and argument to
+`clone`. Optional arguments are parent TID pointer, TLS base and child
+TID pointer in order. Supply placeholders through the last argument
+required by the flags. For a thread, combine `CLONE_VM | CLONE_SIGHAND |
+CLONE_THREAD`. Use `CLONE_FILES` and `CLONE_FS` for shared descriptors and
+working directories. Signal dispositions live in the shared runtime.
+`CLONE_SETTLS` sets FS. Pass a pointer cast to `uintptr_t` for the second
+argument to `arch_prctl`. Returning from the callback exits that thread.
+The C runtime's `_exit` terminates the thread group. Wait for
+`CLONE_CHILD_CLEARTID` before reclaiming the stack. Use aligned 32-bit
+futex words and recheck the word after a wake or `EAGAIN`. WAIT takes a
+relative timeout and WAIT_BITSET takes an absolute deadline. Priority
+inheritance and robust lists are unavailable.
+
+The asynchronous signal trampoline calls `sigreturn` automatically. The
+kernel restores the saved registers, floating-point state, flags, stack
+and signal mask. Up to four nested interrupt contexts are retained.
+Ordinary calls outside a handler fail with `EINVAL`.
+
+### Libc port boundary
+
+The static musl port uses EDOS startup, Microsoft x64 calls, 32-bit long,
+64-bit pointers and 16-bit wchar_t. It implements the functionality needed
+by the bundled programs. The upstream headers also declare functions outside
+this profile. There is no dynamic loader, Linux syscall ABI or musl pthread
+runtime. Raw clone threads share errno, stream state and the heap. Serialize
+access to libc from these threads. JamVM uses its own fibers.
+The native ABI uses RAX for the operation and result, R10/RDX/R8 for
+arguments and SYS_ERROR for errors. See `musl-libc/runtime/native.c` and
+`test/src/native.c` for the request layouts and a working thread example.
 
 ## Runtime capabilities
 
@@ -513,12 +612,12 @@ int main(void) {
 | --- | --- |
 | Console | `puts`, `putchar`, `printf` and `fprintf(stderr, ...)` share the display by default. Console output skips embedded NULs. |
 | Descriptors | By default 0 is keyboard input and 1 and 2 are text output. All three can be redirected. A nonempty keyboard `read` returns one byte at a time. Seeking on the console fails with `ESPIPE`. |
-| Computation | Use ordinary C arithmetic, arrays, structs, string operations and memory buffers. The build links Newlib `libc` and `libm`. Individual library functions can still depend on missing platform services. |
-| Heap | `malloc`, `calloc`, `realloc` and `free` share a default 1 MiB arena with Newlib, including its stream buffers. Check for `NULL` and leave room for allocator overhead. |
-| Files | Newlib streams use the kernel file table. `stat`, `fstat` and `mkdir` are available. FAT ignores the permission mode passed to `mkdir`. `unlink`, `rmdir` and `rename` operate on mounted volumes. `link` reports `ENOSYS`. |
+| Computation | Use ordinary C arithmetic, arrays, structs, string operations and memory buffers. The build links the musl runtime including math. Individual library functions can still depend on missing platform services. |
+| Heap | `malloc`, `calloc`, `realloc` and `free` share a default 1 MiB arena with musl, including its stream buffers. Check for `NULL` and leave room for allocator overhead. |
+| Files | musl streams use the kernel file table. `stat`, `fstat` and `mkdir` are available. FAT ignores the permission mode passed to `mkdir`. `unlink`, `rmdir` and `rename` operate on mounted volumes. `link` reports `ENOSYS`. |
 | Time | [Clock functions](#measure-elapsed-time) support elapsed time and delays. UTC is synthetic until a successful `ntp` query. `times` still reports `ENOSYS`. |
 | Processes | [Fork, exec, wait and pipes](#processes-and-pipes) are available. [Terminal signals](#terminal-signals) are supported. Use `kill` to signal a process or group. |
-| Other devices | The runtime offers no public mouse, USB, networking or threading API. |
+| Other devices | See [native threads](#memory-readiness-and-native-threads) for the low-level thread API. |
 | Nonlocal jumps | Avoid `setjmp` and `longjmp`. The installed x86-64 assembly uses a different calling convention from native EFI64-DOS programs. |
 
 ## Add an executable to the OS repository
@@ -546,10 +645,10 @@ target_link_options(GREET.EXE PRIVATE --stack 1048576)
 
 ## Startup and exit
 
-Clang compiles C to x64 COFF objects. The SDK's `bin/edos-tcc` statically links the runtime and writes an EDOS v1 image with `EDOS_FLAG_OS_API` and `EDOS_FLAG_SPLIT`. The kernel dispatches by magic and the [EDOS loader](https://github.com/EFI64-DOS/kernel/blob/main/src/edos.c) relocates the payload, zeroes BSS and calls `_start` on a private stack using the Microsoft x64 calling convention. The `newlib/newlib.patch` initializes the OS interface (`newlib/include/os_api.h`) and calls your `main`. The CMake target supplies the entry point and compiler flags. No `AppMain`, Windows SDK or DOS interrupt calls are required.
+Clang compiles C to x64 COFF objects. The SDK's `bin/edos-tcc` statically links the runtime and writes an EDOS v1 image with `EDOS_FLAG_OS_API` and `EDOS_FLAG_SPLIT`. The kernel dispatches by magic and the [EDOS loader](https://github.com/EFI64-DOS/kernel/blob/main/src/edos.c) relocates the payload, zeroes BSS and calls `_start` on a private stack using the Microsoft x64 calling convention. The startup code in `musl-libc/runtime` initializes the OS interface (`musl-libc/port/os_api.h`) and calls your `main`. The CMake target supplies the entry point and compiler flags. No `AppMain`, Windows SDK or DOS interrupt calls are required.
 
 Return 0 for success and a positive value for an error. Use `echo $?` to inspect the previous command’s exit status. Returning from `main` and calling `exit(status)` run registered `atexit` handlers and flush streams. Calling `_exit(status)` skips those steps. Both paths release the process heap and descriptors. The parent can collect the exit status.
 
-EDOS and compatible PE32+ programs execute at CPL 3 with a private page table, stack, heap and argument copy. Newlib issues SYSCALL. An invalid user memory access terminates the process with SIGSEGV. Ring 3 processes are time-sliced. They share the filesystem and the console and framebuffer of their own terminal. Use trusted programs in a disposable VM.
+EDOS and compatible PE32+ programs execute at CPL 3 with a private page table, stack, heap and argument copy. musl issues SYSCALL. An invalid user memory access terminates the process with SIGSEGV. Ring 3 processes are time-sliced. They share the filesystem and the console and framebuffer of their own terminal. Use trusted programs in a disposable VM.
 
-Rebuild the kernel, TinyCC, SDK and apps together. The loader rejects older EDOS files without the page-aligned code boundary (status −2). The runtime supports one contiguous Newlib heap of up to 32 MiB including alignment overhead. See the [kernel notes](https://github.com/EFI64-DOS/kernel#native-process-isolation) for the calling convention and current limits.
+Rebuild the kernel, TinyCC, SDK and apps together. The loader rejects older EDOS files without the page-aligned code boundary (status −2). The runtime supports one contiguous musl heap of up to 32 MiB including alignment overhead. See the [kernel notes](https://github.com/EFI64-DOS/kernel#native-process-isolation) for the calling convention and current limits.

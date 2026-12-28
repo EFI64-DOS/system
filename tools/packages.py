@@ -32,6 +32,8 @@ def generate(catalog, output):
     require(profile.count("! BusyBox") == 1, "BusyBox must be required")
     # The image builder adds the group automatically for offline profiles too.
     profile.remove("! BusyBox")
+    require(profile.count("! runit") == 1, "runit must be required")
+    profile.remove("! runit")
     for tool in ("bin/TCC.EXE", "curses.h", "libpdcurses.a"):
         require("! /" + tool in profile, f"rerunning Setup requires {tool}")
     rows = []
@@ -61,7 +63,7 @@ def generate(catalog, output):
             rows.append('         ' + json.dumps(" ".join(paths) + " ") + '},')
         require(len(files) <= 320 and any(f.endswith(".c") for f in files), target)
         rows.append("    }},")
-    require(rows and len(profile) <= 28, "expected downloads and at most 28 menu entries")
+    require(rows and len(profile) <= 27, "expected downloads and at most 27 menu entries")
     output.mkdir(exist_ok=True, parents=True)
     for name, lines in (("packages.inc", rows), ("NETWORK.LST", profile)):
         path = output / name

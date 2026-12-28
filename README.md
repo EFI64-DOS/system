@@ -1,6 +1,8 @@
 # EFI64-DOS
 
-EFI64-DOS is an experimental x86-64 operating system with UEFI and BIOS loaders, the BusyBox hush shell, an internal x86 emulator and an embedded Java runtime.
+EFI64-DOS is an experimental x86-64 operating system with UEFI and BIOS loaders, the BusyBox hush shell, an internal x86 emulator and a userland JamVM runtime with GNU Classpath.
+
+> **Distribution notice** — The current kernel build statically links OpenSSL. See the [licensing review](THIRD_PARTY.md#before-a-binary-release) before distributing binaries.
 
 ## Clone the workspace
 
@@ -11,7 +13,7 @@ Run these commands from the directory where you want to create the workspace. If
 ```sh
 mkdir -p efi64dos-workspace
 cd efi64dos-workspace
-for repo in system boot busybox legacy shared efs kernel installer net lwip emu2 avian zlib newlib curses qemu test doom quake nano tinycc; do
+for repo in system boot runit musl-libc openssl busybox gui legacy shared efs kernel installer net lwip emu2 jamvm Nuklear shadow zlib newlib curses qemu test doom quake nano tinycc; do
   if [ ! -d "$repo" ]; then
     git clone "https://github.com/EFI64-DOS/$repo.git" "$repo" || break
   fi
@@ -26,20 +28,26 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 
 | Repository | Responsibilities |
 | --- | --- |
-| [system](https://github.com/EFI64-DOS/system) | Combined CMake build, toolchains, SDK packaging and documentation |
+| [system](https://github.com/EFI64-DOS/system) | Combined CMake build, utility programs, toolchains, SDK packaging and documentation |
 | [boot](https://github.com/EFI64-DOS/boot) | UEFI loader, boot menu configuration and default startup script |
 | [legacy](https://github.com/EFI64-DOS/legacy) | BIOS and Multiboot loaders, disk and CD image targets |
 | [shared](https://github.com/EFI64-DOS/shared) | Boot handoff, menu parser and serial I/O |
 | [efs](https://github.com/EFI64-DOS/efs) | EFS1 kernel driver, boot reader, image tool and read/write FUSE wrapper |
 | [kernel](https://github.com/EFI64-DOS/kernel) | Native kernel, console, filesystems and startup commands |
+| [gui](https://github.com/EFI64-DOS/gui) | Graphical desktop, Explorer, applets and optional Chicago95 icons |
 | [busybox](https://github.com/EFI64-DOS/busybox) | Ring 3 hush shell and selected applets |
 | [net](https://github.com/EFI64-DOS/net) | Polled Intel, Realtek and NVIDIA nForce Ethernet drivers, kernel HAL and shell diagnostics |
 | [lwip](https://github.com/EFI64-DOS/lwip) | IPv4 stack, DHCP, DNS, TCP and UDP kernel support |
 | [installer](https://github.com/EFI64-DOS/installer) | Kernel installer, partition planner and customizable file manifest |
 | [emu2](https://github.com/EFI64-DOS/emu2) | DOS emulator, JIT and compatibility headers |
-| [avian](https://github.com/EFI64-DOS/avian) | Java VM, host type generator, class library and kernel integration |
+| [Nuklear](https://github.com/EFI64-DOS/Nuklear) | Native widgets for AWT and Swing |
+| [runit](https://github.com/EFI64-DOS/runit) | PID 1, service supervisor and boot scripts |
+| [musl-libc](https://github.com/EFI64-DOS/musl-libc) | Static C runtime for EDOS programs and init |
+| [openssl](https://github.com/EFI64-DOS/openssl) | OpenSSL kernel port for installer HTTPS and account hashing |
+| [shadow](https://github.com/EFI64-DOS/shadow) | Shadow account parsers, PAM support and account utilities |
+| [jamvm](https://github.com/EFI64-DOS/jamvm) | Java interpreter, GNU Classpath build and AWT peers for GUI.EXE |
 | [zlib](https://github.com/EFI64-DOS/zlib) | Compression routines linked into the kernel |
-| [newlib](https://github.com/EFI64-DOS/newlib) | Native C runtime and SDK headers |
+| [newlib](https://github.com/EFI64-DOS/newlib) | Kernel build dependency. Deprecated for applications. Use [musl libc](https://github.com/EFI64-DOS/musl-libc). |
 | [curses](https://github.com/EFI64-DOS/curses) | PDCursesMod library and EFI64-DOS terminal backend |
 | [nano](https://github.com/EFI64-DOS/nano) | GNU nano editor port |
 | [doom](https://github.com/EFI64-DOS/doom) | DoomGeneric port and platform adapter |
@@ -54,7 +62,7 @@ Copyright © 2026 EFI64-DOS contributors. Original EFI64-DOS code is licensed un
 
 ## Build
 
-The current toolchain targets an Apple Silicon macOS host with Xcode command-line tools, CMake 4.4 or newer, Ninja, Git, Homebrew LLVM and LLD under `/opt/homebrew`, NASM, Python 3, and a JDK with macOS JNI headers and Java 8 source and target support. A compatible OpenJDK is recommended. Set `JAVA_HOME` or configure with `-DBOOT_JDK=/path/to/Contents/Home` to override the macOS default JDK.
+OpenSSL configuration also requires Perl and make. The current toolchain targets an Apple Silicon macOS host with Xcode command-line tools, CMake 4.4 or newer, Ninja, Git, Homebrew LLVM and LLD under `/opt/homebrew`, NASM, Python 3 with Pillow for the default icon pack, and a JDK 8 for compiling GNU Classpath. Set `-DJAMVM_JDK=/path/to/Contents/Home` to override the JDK found by `/usr/libexec/java_home -v 1.8`.
 
 Two external prerequisites are specific to this port. Install x86-64 GNU-EFI headers under `/usr/local/include/efi` and the target Newlib headers and static libc/libm under `/usr/local/efi64dos-newlib/x86_64-elf`. The development machine uses Newlib 4.3.0.20230120. Its configuration targets x86_64-elf with --disable-newlib-supplied-syscalls and --disable-multilib. The target compiler is Clang with --target=x86_64-unknown-windows -ffreestanding -fno-stack-protector -mno-red-zone -fshort-wchar -U_WIN32 -U_WIN64 -D__wchar_t=__newlib_wchar_t, using llvm-ar and llvm-ranlib. These prerequisites are not fetched by CMake. Check the paths in `system/cmake/Platform.cmake` and `system/x86_64-efi-toolchain.cmake` if your installation differs.
 
@@ -65,7 +73,7 @@ cmake --build cmake-build-debug --target KERNEL.EXE -j4
 cmake --build cmake-build-debug --target bootdisk legacy -j4
 ```
 
-During configuration each dependency's `CMakeLists.txt` passes a pinned revision and any local patch to [the fetch helper](cmake/Dependencies.cmake). It downloads missing trees from GitHub and applies the [`emu2/emu2.patch`](https://github.com/EFI64-DOS/emu2/blob/main/emu2.patch), [`avian/avian.patch`](https://github.com/EFI64-DOS/avian/blob/main/avian.patch), [`doom/doomgeneric.patch`](https://github.com/EFI64-DOS/doom/blob/main/doomgeneric.patch) and [`newlib/newlib.patch`](https://github.com/EFI64-DOS/newlib/blob/main/newlib.patch) patches. TinyCC applies its EDOS patch to a build-directory copy. Existing checkouts are left in place. Preserve local edits and move the corresponding `upstream/` aside before changing a pin or patch. Keep changes intended for publication in the owning project's patch.
+During configuration each dependency's `CMakeLists.txt` passes a pinned revision and any local patch to [the fetch helper](cmake/Dependencies.cmake). It downloads missing trees from GitHub and applies the [`emu2/emu2.patch`](https://github.com/EFI64-DOS/emu2/blob/main/emu2.patch) and [`doom/doomgeneric.patch`](https://github.com/EFI64-DOS/doom/blob/main/doomgeneric.patch) patches. TinyCC and JamVM apply their EDOS patches to build-directory copies. JamVM uses the pinned ingelabs Classpath checkout in `jamvm/classpath-upstream`. Nuklear and shadow use their own `upstream/` checkouts. The shadow patch applies to a build-directory copy. Existing checkouts are left in place. Preserve local edits and move the corresponding `upstream/` aside before changing a pin or patch. Keep changes intended for publication in the owning project's patch.
 
 Build the standalone ports with `cmake --build cmake-build-debug --target CURSES.EXE DOOM.EXE QUAKE.EXE -j4`. The boot images include these executables. Supply game data separately.
 
@@ -81,7 +89,7 @@ cmake --install build/sdk --prefix "$PWD/build/stage"
 sudo cmake --install build/sdk --prefix /usr/local/efi64dos-sdk
 ```
 
-The last command installs system-wide. Skip it to use the staged SDK directly. A new build defaults to `/usr/local/efi64dos-sdk`. Use an explicit `--prefix` for older caches. The SDK contains public headers, COFF static libraries, runtime syscall source, CMake targets, the userland toolchain and the host `bin/edos-tcc` linker. Clang generates x64 COFF objects. The linker emits EDOS v1 applications directly. The kernel and firmware retain their boot formats. Keep the target Newlib installation available. See [Build an out-of-tree application](NATIVE_C.md#build-an-out-of-tree-application).
+The last command installs system-wide. Skip it to use the staged SDK directly. A new build defaults to `/usr/local/efi64dos-sdk`. Use an explicit `--prefix` for older caches. The SDK contains public headers, COFF static libraries, runtime syscall source, CMake targets, the userland toolchain and the host `bin/edos-tcc` linker. Clang generates x64 COFF objects. The linker emits EDOS v1 applications directly. The kernel and firmware retain their boot formats. The installed SDK is self-contained for application builds. Newlib remains a kernel build dependency. See [Build an out-of-tree application](NATIVE_C.md#build-an-out-of-tree-application).
 
 To build just one application subproject using the staged SDK, run the following commands from the workspace directory. Replace `doom` with `quake`, `tinycc` or `test` as needed.
 
@@ -104,7 +112,7 @@ done
 ### Ethernet
 
 EFI64-DOS starts DHCP on the first supported Ethernet adapter (`net0`) before
-`AUTOEXEC.BAT`. Startup continues while the shell and Setup poll for a lease
+`/etc/runit/1`. Startup continues while the shell and Setup poll for a lease
 and complete address conflict detection. Use `dhcp` to wait for the lease and
 print the address, subnet mask, gateway and DNS server. With no supported
 adapter, the system boots offline.
@@ -140,30 +148,55 @@ local time server on a network using the documentation prefix, run
 with dates in 2020–2099.
 
 To synchronize at startup, put `ntp pool.ntp.org` in
-`C:\AUTOEXEC.BAT` before applications that check certificate dates.
+`/etc/runit/1` before applications that check certificate dates.
 The adjustment lasts until reboot. There is no periodic resynchronization.
 Use a trusted server and network. Plain SNTP is [unauthenticated](https://www.rfc-editor.org/rfc/rfc8633.html#section-4).
 Keep TLS certificate and hostname verification enabled.
 
 ### Native programs
 
-The Newlib checkout supplies the EFI64-DOS application runtime and selected C implementations for the Microsoft x64 ABI. The host linker embeds the target Newlib archives. Rebuild and reinstall the SDK after changing Newlib. Build just the sample with `cmake --build cmake-build-debug --target HELLO.EXE`. With `BUILD_BUNDLED_APPS=ON`, both boot images include `HELLO.EXE`, `SKETCH.EXE`, `CURSES.EXE`, `DOOM.EXE`, `QUAKE.EXE`, `TCC.EXE` and `DEMO.C` on EFS. Supply your own game data.
+The musl-libc project builds a static EDOS runtime for Microsoft x64. Both TinyCC compilers embed its headers and archive. Rebuild and reinstall the SDK after changing musl or its port. Rebuild all application objects and libraries when migrating from Newlib. Build just the sample with `cmake --build cmake-build-debug --target HELLO.EXE`. With `BUILD_BUNDLED_APPS=ON`, both boot images include `HELLO.EXE`, `SKETCH.EXE`, `CURSES.EXE`, `DOOM.EXE`, `QUAKE.EXE`, `TCC.EXE` and `DEMO.C` on EFS. Supply your own game data.
 
-Native API version 4 adds [non-blocking key press and release events](NATIVE_C.md#poll-key-presses-and-releases). Programs can also use [monotonic clocks](NATIVE_C.md#measure-elapsed-time), Newlib file streams on mounted FAT and EFS drives and framebuffer drawing through [`newlib/include/efi64dos.h`](https://github.com/EFI64-DOS/newlib/blob/main/include/efi64dos.h). Rebuild the kernel, SDK, TinyCC and native applications together for [Ring 3 startup](NATIVE_C.md#startup-and-exit). For [process creation and redirection](NATIVE_C.md#processes-and-pipes), if an older local `newlib/upstream/newlib/libc/sys/efi64dos/syscalls.c` lacks `efi64dos_syscall`, preserve your changes and move that checkout aside before configuring again. CMake will fetch the pinned source and apply the updated patch.
+Native API version 4 adds [non-blocking key press and release events](NATIVE_C.md#poll-key-presses-and-releases). Programs can also use [monotonic clocks](NATIVE_C.md#measure-elapsed-time), musl file streams on mounted FAT and EFS drives and framebuffer drawing through [`musl-libc/port/efi64dos.h`](https://github.com/EFI64-DOS/musl-libc/blob/main/port/efi64dos.h). Rebuild the kernel, SDK, TinyCC and native applications together for [Ring 3 startup](NATIVE_C.md#startup-and-exit).
 
-See [Writing native C programs](NATIVE_C.md) for examples using `int main(void)` and `int main(int argc, char **argv)`, build instructions, supported Newlib functions and current limitations.
+See [Writing native C programs](NATIVE_C.md) for examples using `int main(void)` and `int main(int argc, char **argv)`, build instructions, supported musl functions and current limitations.
 
-The build packages Avian's `classpath.jar` on EFS. Rebuild `bootdisk` or `bootiso` after changing the kernel, applications, boot files or installer.
+The Java runtime consists of `/bin/JAVA.EXE` and `/classpath.jar` on EFS. Install both files together. For graphical Java programs, run `gui`, open a terminal with Ctrl-T and run `java -cp /home/alice/classes MyApp` with your own class directory and main class. Each GUI terminal supports one AWT Frame or Swing JFrame. The Nuklear backend draws buttons, checkboxes, labels and Swing progress bars. See the [JamVM port notes](https://github.com/EFI64-DOS/jamvm) for limits.
+ Rebuild `bootdisk` or `bootiso` after changing the kernel, applications, boot files or installer.
 
 ## Boot volumes and file commands
 
-The firmware loaders pass the EFS volume identifier to the kernel. On the dual-firmware disk, the boot EFS volume becomes `C:` even when other data disks are attached. It contains `KERNEL.EXE`, `AUTOEXEC.BAT`, the applications, `classpath.jar` and the installation manifest `INSTALL.LST`. The FAT16 ESP contains only `EFI/BOOT/BOOTX64.EFI` and `blcfg.plist`. On a standalone image it is `D:`. Both loaders resolve the kernel path on EFS with exact spelling. Rebuild old images before using this layout. Avoid attaching duplicate clones of one boot image at the same time.
+The firmware loaders pass the EFS volume identifier to the kernel. On the dual-firmware disk, the boot EFS volume becomes `C:` even when other data disks are attached. It contains `KERNEL.EXE`, `/etc/runit/1`, the applications, `classpath.jar` and the installation manifest `INSTALL.LST`. The FAT16 ESP contains only `EFI/BOOT/BOOTX64.EFI` and `blcfg.plist`. On a standalone image it is `D:`. Both loaders resolve the kernel path on EFS with exact spelling. Rebuild old images before using this layout. Avoid attaching duplicate clones of one boot image at the same time.
 
 ### BusyBox shell
 
-Setup lists BusyBox as one required component. Run `busybox --list` to see every installed applet in `/bin`. The kernel requires `C:/bin/sh.exe` on the boot volume. It panics if the shell is missing. Upgrade the kernel and shell together. Setup creates `/bin`, `/tmp`, `/usr/bin` and `/usr/include` on EFS. The CD has the same layout with read-only storage.
+Setup lists BusyBox as one required component. Run `busybox --list` to see every installed applet in `/bin`. The kernel requires `C:/bin/sh.exe` on the boot volume. It panics if the shell is missing. Upgrade the kernel, shell, runit binaries and startup scripts together. Setup creates `/bin`, `/usr/bin`, `/usr/include` and an empty `/tmp` mount point on EFS.
+
+The kernel mounts a fresh RAM-only filesystem at `/tmp` (`C:/tmp`) on every boot, including from the read-only CD. Its 16 MiB limit includes EFS metadata. File data uses heap blocks on demand. All terminals share this directory. Run `df -h /tmp` to check available space. Rebooting discards its contents. Any files from an older installation under the mount point remain hidden on disk. Use a persistent directory for files you want to keep.
 
 After startup, BusyBox hush runs in Ring 3. Use `help` to see available built-ins, `sh -c "echo hello"` to run a command, and `sh script` to run a file. The port includes selected applets and supports pipes and redirection. Use forward slashes because hush treats backslashes as escapes. Use `dos program.com` to start a DOS application. Press Ctrl-C to interrupt a foreground command, Ctrl-D for EOF or Ctrl-Z to suspend the foreground job.
+
+### Graphical desktop
+
+Run `gui` to launch [the desktop](https://github.com/EFI64-DOS/gui#readme) from `/bin/GUI.EXE`.
+The display server starts `EXPLORER.EXE` to manage the desktop and windows.
+Each folder window runs another Explorer process. Notes and Task Manager
+run as `NOTES.EXE` and `TASKMGR.EXE`. All four executables belong in `/bin`. From a GUI terminal, run
+`explorer /bin`, `notes` or `taskmgr` to open a window on the same desktop.
+The first GUI build downloads 18 pinned Chicago95 PNGs into the ignored `gui/upstream/` directory. Setup selects the resulting `/usr/share/Chicago95.icn` by default. Configure with `-DGUI_CHICAGO95=OFF` to skip the downloads and use the original icons.
+
+Click Start or press F10 for shortcuts from `/home/<username>/.start`.
+Ctrl-N opens another Explorer. Each folder opened from Start gets its own
+window. Choose Terminal or press Ctrl-T to run another BusyBox session.
+Use Alt-Tab to switch windows. Explorer, Notes and Task Manager run in
+separate processes. Put icons in `Desktop` and save Notes
+to `Documents` with F2. Click taskbar buttons to minimize or restore open
+windows. Right-click the taskbar or press F12 for Task Manager. Use Insert
+to launch programs, including background jobs such as `sleep 60 &`. Task
+Manager shows processes across terminals, users, services, CPU, heap and
+network activity. Update the kernel, GUI and musl-linked applications together.
+Drag title bars to move windows and
+the bottom-right grips to resize them. Press Esc to return to BusyBox.
 
 ### Devices and mounted drives
 
@@ -205,7 +238,7 @@ Try these commands on a disposable writable disk image.
 dir C:/
 dir D:/
 mkdir C:/DOCS
-copy C:/AUTOEXEC.BAT C:/DOCS/START.TXT
+copy C:/etc/runit/1 C:/DOCS/START.TXT
 type C:/DOCS/START.TXT
 ren C:/DOCS/START.TXT C:/DOCS/SAVED.TXT
 del C:/DOCS/SAVED.TXT
@@ -262,7 +295,7 @@ For publication, first configure the workspace to fetch dependencies.
 Run `python3 system/tools/release.py build/release` with a fresh output directory
 and clean component commits. Publish only `build/release/EFI64DOS-Installer.iso`.
 Its ISO root includes NOTICES.TXT and SOURCE.TGZ with the build inputs and
-revision list. Extract the archive and configure with `-DBUILD_BUNDLED_APPS=OFF`.
+revision list. The release script defaults to the built-in icons pending review of the [icon terms](THIRD_PARTY.md). Extract the archive and configure with `-DBUILD_BUNDLED_APPS=OFF -DGUI_CHICAGO95=OFF`.
 Host tools and installed libraries are still required. GNU nano is GPLv3 or
 later and is downloaded only on request. Game data is separate.
 
@@ -279,7 +312,7 @@ qemu-system-x86_64 -m 512 -boot order=d -cdrom cmake-build-debug/efi64dos.iso \
 
 1. Choose **Install EFI64-DOS** from the installation medium’s boot menu. Disk installation is available only through that menu. The installed disk omits the entry and includes the Setup maintenance program even with bundled apps disabled.
 2. Use **J/K** to select a physical disk by number, capacity, model and serial. Press **Enter**. The running system disk is protected.
-3. On a blank disk the installer chooses **GPT for UEFI** or **MBR for BIOS/CSM**. Check the format shown in the planner. Whole-disk replacement with **W** is disabled on existing GPT disks. Use **N/P** to page through GPT slots. For a partial install, select a partition you can erase with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare slot. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
+3. On a blank disk the installer chooses **GPT for UEFI** or **MBR for BIOS/CSM**. Check the format shown in the planner. Whole-disk replacement with **W** is disabled on existing GPT disks. Use **N/P** to page through GPT slots. For a partial install, select a partition you can erase with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare slot. Allow 48 MiB or more with Java and the bundled applications. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
 4. To prepare another layout, **D** removes the selected slot from the plan. **C** creates an installation region in an empty slot using the largest aligned gap. Enter its size in MiB, then press **I**. Changes stay in memory until installation. **Q** discards the plan.
 5. Select files with **J/K** and toggle optional entries with **Space**. Press **Enter** to review. Edit [installer/INSTALL.LST](https://github.com/EFI64-DOS/installer/blob/main/INSTALL.LST) or set `-DINSTALLER_MANIFEST=/path/to/profile` to customize development images. The installer-only ISO uses [packages.json](packages.json).
 6. Review the target, removed entries and final table. GPT installations update both tables and preserve the existing protective MBR or create one on blank media. MBR installations replace the boot code, active flags and sectors 1–48. Type the displayed confirmation, for example `install 0`, and press **Enter**. The installer verifies writes and commits the new partition table last. An interrupted install can leave the disk unusable.
@@ -303,24 +336,17 @@ qemu-system-x86_64 -m 512 -vga std -boot order=d \
 
 For UEFI, add `-bios /path/to/OVMF.fd`. For physical media, burn `efi64dos.iso` as a disc image. Use the existing `efi64dos.img` for USB drives. Both CD boot entries share a FAT16 boot menu and an adjacent EFS kernel region in the El Torito image ([`boot/blcfg.plist`](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist)). The shell sees the read-only outer ISO9660 filesystem. The kernel supports IDE ATAPI and SATA AHCI optical drives.
 
-On CD boot the kernel mounts the El Torito EFS region read-only as `C:`. It mounts the outer ISO9660 filesystem after all disk volumes. Attach only one EFI64-DOS CD at a time. Startup commands run from `C:\AUTOEXEC.BAT` and are skipped if the system EFS cannot be verified.
+On CD boot the kernel mounts the El Torito EFS region read-only as `C:`. It mounts the outer ISO9660 filesystem after all disk volumes. Attach only one EFI64-DOS CD at a time. The CD runs the same runit scripts from read-only EFS.
 
-### AUTOEXEC.BAT
+### Startup with runit
 
-The kernel runs the root startup file once before the selected menu entry's commands. Disk boots use `C:\AUTOEXEC.BAT` on the first mounted disk volume. Inserting a CD during a disk boot does not start its script. Only use trusted startup media.
+The kernel runs the boot menu commands, then starts `/bin/RUNIT.EXE` as PID 1. Move old AUTOEXEC.BAT commands into `/etc/runit/1` using BusyBox shell syntax. The kernel no longer reads the batch file. Edit the files under `runit/etc` and rebuild the images, or customize them on an installed writable EFS volume.
 
-Edit [`boot/AUTOEXEC.BAT`](https://github.com/EFI64-DOS/boot/blob/main/AUTOEXEC.BAT) and rebuild `bootdisk` or `bootiso`. To use another file, configure with `-DAUTOEXEC_FILE=/absolute/path/to/AUTOEXEC.BAT`. Set `-DAUTOEXEC_FILE=` to omit it.
+1. Stage 1 runs one-time startup commands synchronously.
+2. Stage 2 starts `/bin/RUNSVDIR.EXE /etc/service`. Each service directory contains a shell script named `run`. Keep its program in the foreground using `exec`. The supervisor restarts exited services. Create a file named `down` alongside `run` to stop a service and remove it to enable it again.
+3. Run `runit reboot` as root to stop services and execute `/etc/runit/3` before rebooting.
 
-```bat
-@ECHO OFF
-REM Run these commands on startup
-CLS
-VER
-ECHO Starting the keyboard demo
-HELLO.EXE
-```
-
-Use DOS startup commands, one per line. BusyBox syntax applies after startup. `@` suppresses command echo for one line, `ECHO ON` and `ECHO OFF` control subsequent lines, and `REM` or `::` introduce comments. A failed drive or directory change stops the remaining script. Use plain text with CRLF or LF endings, up to 32 KiB total and 127 bytes per command. The shell skips oversized commands. DOS batch variables, branching and nested batch files are unsupported. The sample executables are included only with `BUILD_BUNDLED_APPS=ON`.
+The tty1 service starts login when accounts are configured and a root shell otherwise. Exiting starts a fresh session. Keep the startup scripts and service directories writable only by root. See the [port notes](https://github.com/EFI64-DOS/runit) for limits.
 
 ## Contributing across repositories
 

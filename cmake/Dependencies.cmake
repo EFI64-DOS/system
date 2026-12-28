@@ -1,7 +1,11 @@
 # Populate only missing trees. Stage outside the destination so a failed
 # fetch or patch never leaves an apparently usable dependency.
 function(prepare_source name repo revision marker)
-    set(dest "${CMAKE_CURRENT_SOURCE_DIR}/upstream")
+    set(destination upstream)
+    if(name STREQUAL "classpath")
+        set(destination classpath-upstream)
+    endif()
+    set(dest "${CMAKE_CURRENT_SOURCE_DIR}/${destination}")
     if(EXISTS "${dest}/${marker}")
         return()
     elseif(EXISTS "${dest}")

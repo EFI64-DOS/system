@@ -6,16 +6,20 @@ import sys
 import tarfile
 
 workspace = Path(__file__).resolve().parents[2]
-components = "avian boot busybox curses efs emu2 installer kernel legacy lwip net newlib qemu shared system tinycc zlib".split()
+components = "Nuklear shadow jamvm boot busybox curses efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl runit qemu shared system tinycc zlib".split()
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
-    "avian": "src classpath include LICENSE.txt",
+    "Nuklear": "nuklear.h LICENSE",
+    "runit": "src COPYING",
+    "musl-libc": "arch include src tools/mkalltypes.sed COPYRIGHT",
+    "shadow": "lib src COPYING",
+    "jamvm": "src COPYING",
     "busybox": "coreutils/tty.c coreutils/du.c procps/free.c procps/kill.c procps/uptime.c shell/hush.c shell/match.c shell/match.h coreutils/cp.c coreutils/mv.c coreutils/libcoreutils/cp_mv_stat.c coreutils/libcoreutils/coreutils.h coreutils/rm.c coreutils/mkdir.c coreutils/rmdir.c coreutils/touch.c console-tools/clear.c coreutils/echo.c coreutils/true.c coreutils/false.c libbb/bb_cat.c libbb/bb_strtonum.c libbb/process_escape_sequence.c LICENSE",
     "curses": "common pdcurses *.h README.md",
     "emu2": "src LICENSE README.md",
-    "installer": "include library LICENSE",
+    "openssl": "",
     "lwip": "src COPYING",
-    "newlib": "newlib/libc/posix/regcomp.c newlib/libc/posix/regexec.c newlib/libc/posix/regfree.c newlib/libc/posix/regerror.c newlib/libc/posix/engine.c newlib/libc/posix/utils.h newlib/libc/posix/regex2.h newlib/libc/posix/cclass.h newlib/libc/posix/cname.h newlib/libc/posix/fnmatch.c newlib/libc/posix/collate.h newlib/libc/stdio newlib/libc/ctype/local.h newlib/libc/locale/setlocale.h newlib/libc/string/local.h newlib/libc/stdlib/local.h newlib/libc/string/memcpy.c newlib/libc/string/memset.c COPYING.NEWLIB",
+    "newlib": "newlib/libc/stdio COPYING.NEWLIB",
     "tinycc": "include COPYING",
     "zlib": "LICENSE",
 }
@@ -47,10 +51,16 @@ def stage(src):
         versions.append(f"{project} {pin}")
         paths = inputs[name].split()
         upstream = repo / "upstream"
+        if name == "openssl" and not upstream.exists():
+            upstream = workspace / "upstream"
         if name in ("tinycc", "zlib"):
             files = git(upstream, "ls-tree", "--name-only", pin).decode().splitlines()
             paths += [f for f in files if f.endswith((".h", ".c", ".def"))]
         export(upstream, dest / "upstream", pin, paths)
+        if name == "jamvm":
+            project, pin = re.search(r"prepare_source\(classpath (\S+) (\S+)", config).groups()
+            versions.append(f"{project} {pin}")
+            export(repo / "classpath-upstream", dest / "classpath-upstream", pin)
         for patch in patches:
             subprocess.run(["patch", "-s", "-p1", "-i", dest / patch],
                            cwd=dest / "upstream", check=True)
@@ -61,12 +71,12 @@ def main():
     out = Path(sys.argv[1]).resolve()
     src, build = out / "src", out / "build"
     stage(src)
-    with tarfile.open(out / "SOURCE.TGZ", "w:gz") as archive:
-        archive.add(src, arcname="EFI64-DOS")
     system = src / "system"
     subprocess.run(["cmake", "-S", system, "-B", build, "-G", "Ninja",
                     f"-DCMAKE_TOOLCHAIN_FILE={system}/x86_64-efi-toolchain.cmake",
-                    "-DBUILD_BUNDLED_APPS=OFF", *sys.argv[2:]], check=True)
+                    "-DBUILD_BUNDLED_APPS=OFF", "-DGUI_CHICAGO95=OFF", *sys.argv[2:]], check=True)
+    with tarfile.open(out / "SOURCE.TGZ", "w:gz") as archive:
+        archive.add(src, arcname="EFI64-DOS")
     subprocess.run(["cmake", "--build", build, "--target", "installer-iso", "-j4"], check=True)
     sys.path.insert(0, str(src / "qemu"))
     from make_boot_disk import RESERVED
@@ -77,6 +87,10 @@ def main():
     if build_iso(volume, RESERVED, {}) != raw:
         raise SystemExit("Unexpected installer layout")
     docs = [system / "THIRD_PARTY.md", system / "LICENSE", *sorted((system / "licenses").glob("*.txt"))]
+    docs.extend([src / "jamvm/upstream/COPYING", src / "jamvm/classpath-upstream/LICENSE",
+                 src / "jamvm/classpath-upstream/COPYING", src / "Nuklear/upstream/LICENSE",
+                 src / "shadow/upstream/COPYING", src / "runit/upstream/COPYING",
+                 src / "musl-libc/upstream/COPYRIGHT", src / "openssl/upstream/LICENSE.txt"])
     notices = b"\n\n".join(p.name.encode() + b"\n" + p.read_bytes() for p in docs)
     files = {"NOTICES.TXT": notices, "SOURCE.TGZ": (out / "SOURCE.TGZ").read_bytes()}
     (out / name).write_bytes(build_iso(volume, RESERVED, files))

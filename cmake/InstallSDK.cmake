@@ -8,4 +8,5 @@ install(FILES "${PROJECT_BINARY_DIR}/efi64dosConfig.cmake" cmake/efi64dos-toolch
 install(FILES LICENSE THIRD_PARTY.md NATIVE_C.md DESTINATION share/doc/efi64dos)
 install(DIRECTORY licenses/ DESTINATION share/doc/efi64dos/licenses)
 install(PROGRAMS "${EFI64DOS_EDOS_LINKER}" DESTINATION bin)
-install(FILES "${EFI64DOS_WORKSPACE}/shared/include/edos.h" DESTINATION include)
+install(FILES "${EFI64DOS_WORKSPACE}/shared/include/edos.h"
+    "${EFI64DOS_WORKSPACE}/kernel/include/console_glyphs.h" DESTINATION include)

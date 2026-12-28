@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 #include "session.h"
+#include "port_pam.h"
 
 static int parse(const char *text,unsigned *id) {
     char *end;
@@ -11,6 +12,15 @@ static int parse(const char *text,unsigned *id) {
 
 int main(int argc,char **argv) {
     OsAccount a={0};
+    if (argc==3 && argv[1][0]=='-') {
+        int op=!strcmp(argv[1],"-l")?ACCOUNT_LOCK:!strcmp(argv[1],"-u")?ACCOUNT_UNLOCK:
+               !strcmp(argv[1],"-S")?ACCOUNT_STATUS:-1;
+        if (op<0 || strlen(argv[2])>=sizeof a.name) return 2;
+        strcpy(a.name,argv[2]);
+        if (request(op,&a)) { perror("passwd"); return 1; }
+        if (op==ACCOUNT_STATUS) printf("%s %s max=%d\n",a.name,a.uid?"L":"P",(int)a.gid);
+        return 0;
+    }
     const char *name=argc>1 ? argv[1] : getenv("USER");
     if (!name) name="root";
     if (argc>4 || strlen(name)>=sizeof a.name) {
@@ -18,12 +28,10 @@ int main(int argc,char **argv) {
         return 2;
     }
     strcpy(a.name,name);
-    if (argc>2) {
-        if (getuid() || parse(argv[2],&a.uid)) return 2;
-        a.gid=a.uid;
-        if (argc==4 && parse(argv[3],&a.gid)) return 2;
-    }
-    if (getuid() && input("Current password: ",a.password,sizeof a.password,1)) return 1;
+    if (argc<=2) { do_pam_passwd(a.name,false,false); return 0; }
+    if (getuid() || parse(argv[2],&a.uid)) return 2;
+    a.gid=a.uid;
+    if (argc==4 && parse(argv[3],&a.gid)) return 2;
     char confirm[128];
     if (input("New password: ",a.replacement,sizeof a.replacement,1) ||
         input("Repeat password: ",confirm,sizeof confirm,1) ||
@@ -31,8 +39,9 @@ int main(int argc,char **argv) {
         puts("Password unchanged");
         return 1;
     }
-    if (request(argc>2 ? ACCOUNT_CREATE : ACCOUNT_CHANGE,&a)) {
-        perror("passwd");
+    strzero(confirm);
+    if (request(ACCOUNT_CREATE,&a)) {
+        fprintf(stderr,"passwd: %s\n",pam_strerror(NULL,errno));
         return 1;
     }
     puts("Password updated");
