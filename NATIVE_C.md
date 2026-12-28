@@ -2,7 +2,7 @@
 
 To try C directly at the EFI64-DOS prompt on a writable disk, run `tcc demo.c -o demo.exe` followed by `demo.exe test`. The [TinyCC port](https://github.com/EFI64-DOS/tinycc) produces EDOS v1 executables with statically linked musl with math, and EFI64-DOS startup and syscalls. The compiler embeds the headers and archives. Run `tcc -c unit.c -o unit.o`, `tcc -ar libunit.a unit.o`, then `tcc main.c libunit.a -o app.exe` to link a library. Place each archive after the code that needs it. The SDK CMake workflow also emits EDOS v1 by default.
 
-Use `int main(void)` for interactive programs and `int main(int argc, char **argv)` for commands that accept arguments. Native programs can [poll keyboard events](#poll-key-presses-and-releases), print text, allocate memory, [measure time](#measure-elapsed-time), [work with FAT and EFS files](#read-and-write-fat-and-efs-files) and [draw on the framebuffer](#draw-on-the-framebuffer).
+Use `int main(void)` for interactive programs and `int main(int argc, char **argv)` for commands that accept arguments. Native programs can [poll keyboard events](#poll-key-presses-and-releases), print text, allocate memory, [download over HTTPS](#download-over-https), [measure time](#measure-elapsed-time), [work with FAT and EFS files](#read-and-write-fat-and-efs-files) and [draw on the framebuffer](#draw-on-the-framebuffer).
 
 **Rebuild the kernel and native executables together for API version 4.** A version mismatch returns −99 at startup. See the [build instructions](README.md#build) if you have an older SDK.
 
@@ -266,6 +266,54 @@ int main(void) {
 - The kernel caches FAT and EFS file contents per handle in kernel memory. Close a writer before reopening the same file. Avoid simultaneous writers. There are 29 shared file slots above the three console descriptors.
 - Files must be on a volume mounted by the kernel. Booting via BIOS USB services does not by itself make that USB drive available to applications. Read-only CD volumes reject writes.
 - The QEMU command above uses `snapshot=on`. Writes are visible within the VM until it shuts down. For persistent data, use a separate writable copy of the image without snapshot mode. Rebuilding `bootdisk` can replace the generated image.
+
+## Download over HTTPS
+
+Include `<edos_tls.h>` and link `EFI64DOS::runtime` as usual. Both host and
+guest TinyCC include these functions. Install the matching kernel and one
+of the two TLS services. Use `-cpu max -nic user,model=e1000` in QEMU.
+The first transfer may wait for DHCP, DNS and an NTP sample.
+
+```c
+#include <edos_tls.h>
+#include <stdio.h>
+
+int main(void) {
+    static unsigned char body[65536];
+    int status;
+    ssize_t n = edos_https_get("https://example.com/", body, sizeof body, &status);
+    if (n < 0) {
+        if (status >= 300) fprintf(stderr, "HTTP %d\n", status);
+        else perror("HTTPS");
+        return 1;
+    }
+    return fwrite(body, 1, n, stdout) != (size_t)n;
+}
+```
+
+The GET helper accepts DNS names and optional ports, follows at most five
+HTTPS redirects and decodes HTTP/1.1 chunk framing. It accepts status 200
+and 204. The optional status output is zero until an HTTP response arrives.
+Read only the returned byte count. The buffer can contain binary data and
+has no trailing NUL. Ignore its contents after an error.
+
+For a custom request use
+`edos_tls_exchange(host, port, request, request_size, response, capacity)`.
+This blocking call sends one byte sequence through the selected service and
+returns the complete decrypted reply, including any protocol headers.
+Use a protocol in which the server closes the connection after replying.
+For HTTP send a Host header and Connection: close. The service requires a
+TLS close notification. Persistent sessions and IP literals are unsupported.
+
+Both interfaces return -1 and set errno on failure. The request limit is
+2,047 bytes. Response capacity is at most 8 MiB including HTTP headers and
+framing. Use a static buffer or anonymous mmap for large replies. The
+default application malloc arena is 1 MiB. EMSGSIZE indicates a size limit,
+EBUSY indicates another transfer or Setup, and EACCES can indicate a rejected
+handshake or an untrusted service executable. One transfer runs at a time.
+Applications never link a TLS provider. A fresh Ring 3 process uses the
+service installed by Setup. When both executables are present, OpenSSL
+takes precedence. A failed handshake never retries with another provider.
 
 ## Draw on the framebuffer
 
@@ -652,3 +700,9 @@ Return 0 for success and a positive value for an error. Use `echo $?` to inspect
 EDOS and compatible PE32+ programs execute at CPL 3 with a private page table, stack, heap and argument copy. musl issues SYSCALL. An invalid user memory access terminates the process with SIGSEGV. Ring 3 processes are time-sliced. They share the filesystem and the console and framebuffer of their own terminal. Use trusted programs in a disposable VM.
 
 Rebuild the kernel, TinyCC, SDK and apps together. The loader rejects older EDOS files without the page-aligned code boundary (status −2). The runtime supports one contiguous musl heap of up to 32 MiB including alignment overhead. See the [kernel notes](https://github.com/EFI64-DOS/kernel#native-process-isolation) for the calling convention and current limits.
+
+### Guest SDK paths
+
+Fresh EFS installations link `/include`, `/lib` and `/lib64` to their counterparts under `/usr`. The relative targets stay inside the volume when mounted with FUSE. Use `lstat` and `readlink` to inspect the links.
+
+Guest TinyCC includes the standard C headers and runtime internally. It also searches `/usr/local/include` and `/usr/include` for additional headers. Setup installs the OS headers including `edos_tls.h` and `curses.h` in `/usr/include` and the 64-bit archives in `/usr/lib64`. After explicit `-L` paths, TinyCC searches `/usr/local/lib64`, `/usr/local/lib`, `/usr/lib64` and `/usr/lib`. For example, run `tcc hello.c -lpdcurses -o /tmp/hello.exe` to link a curses program.

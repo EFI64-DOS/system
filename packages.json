@@ -18,8 +18,14 @@
     "+ /bin/TASKMGR.EXE",
     "?+ /usr/share/Chicago95.icn",
     "! /bin/TCC.EXE",
-    "! /curses.h",
-    "! /libpdcurses.a",
+    "! /usr/include/edos_tls.h",
+    "! /usr/include/edos_syscall.h",
+    "! /usr/include/efi64dos.h",
+    "! /usr/include/os_api.h",
+    "! /usr/include/account.h",
+    "! /usr/include/curses.h",
+    "! /usr/lib64/libefi64dos_musl.a",
+    "! /usr/lib64/libpdcurses.a",
     "- /DEMO.C"
   ],
   "downloads": {

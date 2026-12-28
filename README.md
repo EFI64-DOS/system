@@ -168,11 +168,13 @@ The firmware loaders pass the EFS volume identifier to the kernel. On the dual-f
 
 ### BusyBox shell
 
-Setup lists BusyBox as one required component. Run `busybox --list` to see every installed applet in `/bin`. The kernel requires `C:/bin/sh.exe` on the boot volume. It panics if the shell is missing. Upgrade the kernel, shell, runit binaries and startup scripts together. Setup creates `/bin`, `/usr/bin`, `/usr/include` and an empty `/tmp` mount point on EFS.
+Setup lists BusyBox as one required component. Run `busybox --list` to see every installed applet in `/bin`. The kernel requires `C:/bin/sh.exe` on the boot volume. It panics if the shell is missing. Upgrade the kernel, shell, runit binaries and startup scripts together. Setup creates `/bin`, `/usr/bin`, the [SDK directories](NATIVE_C.md#guest-sdk-paths) and an empty `/tmp` mount point on EFS.
 
 The kernel mounts a fresh RAM-only filesystem at `/tmp` (`C:/tmp`) on every boot, including from the read-only CD. Its 16 MiB limit includes EFS metadata. File data uses heap blocks on demand. All terminals share this directory. Run `df -h /tmp` to check available space. Rebooting discards its contents. Any files from an older installation under the mount point remain hidden on disk. Use a persistent directory for files you want to keep.
 
 After startup, BusyBox hush runs in Ring 3. Use `help` to see available built-ins, `sh -c "echo hello"` to run a command, and `sh script` to run a file. The port includes selected applets and supports pipes and redirection. Use forward slashes because hush treats backslashes as escapes. Use `dos program.com` to start a DOS application. Press Ctrl-C to interrupt a foreground command, Ctrl-D for EOF or Ctrl-Z to suspend the foreground job.
+
+Run `wget -O /tmp/page.html https://example.com/` to save a page. Native C programs can use the [SDK TLS and HTTPS calls](NATIVE_C.md#download-over-https) with the installed provider.
 
 ### Graphical desktop
 

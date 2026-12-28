@@ -34,7 +34,7 @@ def generate(catalog, output):
     profile.remove("! BusyBox")
     require(profile.count("! runit") == 1, "runit must be required")
     profile.remove("! runit")
-    for tool in ("bin/TCC.EXE", "curses.h", "libpdcurses.a"):
+    for tool in ("bin/TCC.EXE", "usr/include/curses.h", "usr/lib64/libpdcurses.a"):
         require("! /" + tool in profile, f"rerunning Setup requires {tool}")
     rows = []
     for target, recipe in catalog["downloads"].items():
@@ -63,7 +63,7 @@ def generate(catalog, output):
             rows.append('         ' + json.dumps(" ".join(paths) + " ") + '},')
         require(len(files) <= 320 and any(f.endswith(".c") for f in files), target)
         rows.append("    }},")
-    require(rows and len(profile) <= 27, "expected downloads and at most 27 menu entries")
+    require(rows and len(profile) <= 36, "expected downloads and at most 36 menu entries")
     output.mkdir(exist_ok=True, parents=True)
     for name, lines in (("packages.inc", rows), ("NETWORK.LST", profile)):
         path = output / name

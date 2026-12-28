@@ -73,9 +73,18 @@ def main():
     src, build = out / "src", out / "build"
     stage(src)
     system = src / "system"
+    # Ship the precise public trust data used by both filters. The host's
+    # post-install bundle may also contain locally trusted private CAs.
+    roots = src / "installer" / "cacert.pem"
+    public = Path("/opt/homebrew/opt/ca-certificates/share/ca-certificates/cacert.pem")
+    for arg in sys.argv[2:]:
+        if arg.startswith("-DTLS_ROOTS"):
+            raise SystemExit("Use the public Homebrew ca-certificates package for releases")
+    roots.write_bytes(public.read_bytes())
+
     subprocess.run(["cmake", "-S", system, "-B", build, "-G", "Ninja",
                     f"-DCMAKE_TOOLCHAIN_FILE={system}/x86_64-efi-toolchain.cmake",
-                    "-DBUILD_BUNDLED_APPS=OFF", "-DGUI_CHICAGO95=OFF", *sys.argv[2:]], check=True)
+                    f"-DTLS_ROOTS={roots}", "-DBUILD_BUNDLED_APPS=OFF", "-DGUI_CHICAGO95=OFF", *sys.argv[2:]], check=True)
     with tarfile.open(out / "SOURCE.TGZ", "w:gz") as archive:
         archive.add(src, arcname="EFI64-DOS")
     subprocess.run(["cmake", "--build", build, "--target", "installer-iso", "-j4"], check=True)
