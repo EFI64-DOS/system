@@ -1,5 +1,6 @@
 {
   "media": [
+    "! BusyBox",
     "?+ /AUTOEXEC.BAT",
     "+ /classpath.jar",
     "! /TCC.EXE",

@@ -55,9 +55,8 @@ qemu-system-x86_64 -m 512 -vga std \
 Select **EFI64-DOS prompt** and type `hello.exe`. With the example above you should see
 
 ```text
-C:\> hello.exe
+/ $ hello.exe
 Hello from EFI64-DOS!
-[Program exited with code 0]
 ```
 
 The original sample echoes keys until you press `z`. Building just `HELLO.EXE` updates the executable in the build directory. Rebuild `bootdisk` to put changes into the image.
@@ -80,11 +79,7 @@ int main(int argc, char **argv) {
 }
 ```
 
-The shell (`kernel/src/kmain.c`) passes the executable name in `argv[0]` and sets `argv[argc]` to `NULL`. For this command, `argc` is 3. The shell tries `.EXE` and then `.COM` when you omit the extension.
-
-- The command line fits 127 bytes plus its terminating NUL.
-- The shell passes at most 15 tokens including the executable name. It drops extra tokens.
-- Spaces and tabs separate tokens. Quotes do not group words for native commands. There is no shell expansion, piping or redirection.
+BusyBox hush passes the executable name in `argv[0]` and sets `argv[argc]` to `NULL`. For this command, `argc` is 3. Quotes group arguments and the shell supports expansion, pipes and redirection. Native commands use `execvp` with a semicolon-separated PATH and optional `.EXE` suffix. Run DOS programs with `dos program.com`.
 
 ## Read the keyboard
 
@@ -352,7 +347,7 @@ int main(void) {
 
 - `fork()` copies the image, stack, arguments, environment and allocated heap
   into a new address space. Flush buffered output first. The child gets zero
-  and the parent gets the child PID. PID 1 represents the shell and adopts
+  and the parent gets the child PID. The BusyBox shell has its own PID. PID 1 adopts
   orphans. Use `getpid()` and `getppid()` for current IDs.
 - `execve(path, argv, envp)` replaces the image and retains the PID.
   A failed load returns −1 with the original image and descriptors intact.
@@ -416,7 +411,7 @@ target_link_options(GREET.EXE PRIVATE --stack 1048576)
 
 Clang compiles C to x64 COFF objects. The SDK's `bin/edos-tcc` statically links the runtime and writes an EDOS v1 image with `EDOS_FLAG_OS_API` and `EDOS_FLAG_SPLIT`. The kernel dispatches by magic and the [EDOS loader](https://github.com/EFI64-DOS/kernel/blob/main/src/edos.c) relocates the payload, zeroes BSS and calls `_start` on a private stack using the Microsoft x64 calling convention. The `newlib/newlib.patch` initializes the OS interface (`newlib/include/os_api.h`) and calls your `main`. The CMake target supplies the entry point and compiler flags. No `AppMain`, Windows SDK or DOS interrupt calls are required.
 
-Return 0 for success and a positive value for an error. The shell interprets −1 as “Bad command or file name”. Returning from `main` and calling `exit(status)` run registered `atexit` handlers and flush streams. Calling `_exit(status)` skips those steps. Both paths release the process heap and descriptors. The parent can collect the exit status.
+Return 0 for success and a positive value for an error. Use `echo $?` to inspect the previous command’s exit status. Returning from `main` and calling `exit(status)` run registered `atexit` handlers and flush streams. Calling `_exit(status)` skips those steps. Both paths release the process heap and descriptors. The parent can collect the exit status.
 
 EDOS and compatible PE32+ programs execute at CPL 3 with a private page table, stack, heap and argument copy. Newlib issues SYSCALL. A user page fault returns status 142 to the caller. The filesystem, console and framebuffer remain shared and scheduling is cooperative. Use trusted programs in a disposable VM.
 

@@ -6,15 +6,16 @@ import sys
 import tarfile
 
 workspace = Path(__file__).resolve().parents[2]
-components = "avian boot curses efs emu2 installer kernel legacy lwip net newlib qemu shared system tinycc zlib".split()
+components = "avian boot busybox curses efs emu2 installer kernel legacy lwip net newlib qemu shared system tinycc zlib".split()
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
     "avian": "src classpath include LICENSE.txt",
+    "busybox": "shell/hush.c shell/match.c shell/match.h coreutils/echo.c coreutils/true.c coreutils/false.c libbb/bb_cat.c libbb/process_escape_sequence.c LICENSE",
     "curses": "common pdcurses *.h README.md",
     "emu2": "src LICENSE README.md",
     "installer": "include library LICENSE",
     "lwip": "src COPYING",
-    "newlib": "newlib/libc/stdio newlib/libc/ctype/local.h newlib/libc/locale/setlocale.h newlib/libc/string/local.h newlib/libc/stdlib/local.h newlib/libc/string/memcpy.c newlib/libc/string/memset.c COPYING.NEWLIB",
+    "newlib": "newlib/libc/posix/fnmatch.c newlib/libc/posix/collate.h newlib/libc/stdio newlib/libc/ctype/local.h newlib/libc/locale/setlocale.h newlib/libc/string/local.h newlib/libc/stdlib/local.h newlib/libc/string/memcpy.c newlib/libc/string/memset.c COPYING.NEWLIB",
     "tinycc": "include COPYING",
     "zlib": "LICENSE",
 }

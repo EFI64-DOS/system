@@ -18,6 +18,8 @@ endforeach()
 # Only switch linker after defining the firmware and kernel targets.
 set(EFI64DOS_EDOS_LINKER "${CMAKE_BINARY_DIR}/tinycc/edos-tcc")
 include(cmake/EdosLink.cmake)
+add_subdirectory("${EFI64DOS_WORKSPACE}/busybox" busybox)
+add_subdirectory("${EFI64DOS_WORKSPACE}/installer/launcher" setup)
 if(BUILD_BUNDLED_APPS)
     foreach(component test doom quake nano)
         add_subdirectory("${EFI64DOS_WORKSPACE}/${component}" "${component}")
