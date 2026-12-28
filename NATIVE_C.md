@@ -331,12 +331,18 @@ int main(void) {
 ```
 
 `SIG_IGN` ignores the corresponding shortcut. Default SIGINT and SIGQUIT
-end the foreground command. Default SIGTSTP pauses it in place until
-Ctrl-Q. There is no background job table. Ctrl-D sends EOF to cooked
+end the foreground command. Default SIGTSTP suspends the foreground job.
+Resume it from hush with `fg` or `bg`. Ctrl-D sends EOF to cooked
 console reads. For direct key handling, include `<efi64dos.h>` and use
 `edos_tty_raw(1)`, then restore with `edos_tty_raw(0)`. PDCurses `raw()`
 and polling `kbd_poll_event` enable raw input. The shell has its own
-line editor. These terminal facilities do not provide interprocess `kill`.
+line editor. Ctrl-Alt-F1 through Ctrl-Alt-F12 switch terminals.
+
+Use `getpgrp`, `getpgid` and `setpgid` for process groups and `tcgetpgrp`
+and `tcsetpgrp` for terminal ownership. `kill` targets a PID or a process
+group within the same terminal. Background console reads normally cause
+SIGTTIN. SIGSTOP and SIGKILL cannot be caught. Rebuild applications with
+the updated runtime for these interfaces.
 
 ## Processes and pipes
 
@@ -388,9 +394,10 @@ int main(void) {
   pointer tables share a 64 KiB startup area. `execvp` inherits `environ`,
   searches semicolon-separated DOS `PATH` entries and tries an omitted
   `.EXE` suffix. Without PATH it checks the current directory and `C:\`.
-- `waitpid` accepts a positive child PID or −1 for any child. With
-  `WNOHANG` it returns zero while children are running. Scheduling is
-  cooperative, so use a short `usleep` between polls or a blocking wait.
+- `waitpid` accepts a positive child PID, −1 for any child, zero for the
+  caller's group or a negated process group ID. `WNOHANG` returns zero
+  when nothing is ready. `WUNTRACED` reports stops via `WIFSTOPPED` and
+  `WSTOPSIG`. A stopped child can resume and still needs to be reaped.
   Use `WIFEXITED` and `WEXITSTATUS` on the returned status. Normal exit
   reports the low eight bits. `_exit` skips flushing inherited stdio.
 - Each process has 32 descriptor slots. `dup`, `dup2` and `fork` share file
@@ -413,7 +420,7 @@ int main(void) {
 | Heap | `malloc`, `calloc`, `realloc` and `free` share a default 1 MiB arena with Newlib, including its stream buffers. Check for `NULL` and leave room for allocator overhead. |
 | Files | Newlib streams use the kernel file table. `stat`, `fstat` and `mkdir` are available. FAT ignores the permission mode passed to `mkdir`. `unlink`, `rmdir` and `rename` operate on mounted volumes. `link` reports `ENOSYS`. |
 | Time | [Clock functions](#measure-elapsed-time) support elapsed time and delays. UTC is synthetic until a successful `ntp` query. `times` still reports `ENOSYS`. |
-| Processes | [Fork, exec, wait and pipes](#processes-and-pipes) are available. [Terminal signals](#terminal-signals) are supported. `kill` remains unsupported. |
+| Processes | [Fork, exec, wait and pipes](#processes-and-pipes) are available. [Terminal signals](#terminal-signals) are supported. Use `kill` to signal a process or group. |
 | Other devices | The runtime offers no public mouse, USB, networking or threading API. |
 | Nonlocal jumps | Avoid `setjmp` and `longjmp`. The installed x86-64 assembly uses a different calling convention from native EFI64-DOS programs. |
 
@@ -446,6 +453,6 @@ Clang compiles C to x64 COFF objects. The SDK's `bin/edos-tcc` statically links 
 
 Return 0 for success and a positive value for an error. Use `echo $?` to inspect the previous command’s exit status. Returning from `main` and calling `exit(status)` run registered `atexit` handlers and flush streams. Calling `_exit(status)` skips those steps. Both paths release the process heap and descriptors. The parent can collect the exit status.
 
-EDOS and compatible PE32+ programs execute at CPL 3 with a private page table, stack, heap and argument copy. Newlib issues SYSCALL. A user page fault returns status 142 to the caller. The filesystem, console and framebuffer remain shared and scheduling is cooperative. Use trusted programs in a disposable VM.
+EDOS and compatible PE32+ programs execute at CPL 3 with a private page table, stack, heap and argument copy. Newlib issues SYSCALL. A user page fault returns status 142 to the caller. Ring 3 processes are time-sliced. They share the filesystem and the console and framebuffer of their own terminal. Use trusted programs in a disposable VM.
 
 Rebuild the kernel, TinyCC, SDK and apps together. The loader rejects older EDOS files without the page-aligned code boundary (status −2). The runtime supports one contiguous Newlib heap of up to 32 MiB including alignment overhead. See the [kernel notes](https://github.com/EFI64-DOS/kernel#native-process-isolation) for the calling convention and current limits.
