@@ -175,7 +175,9 @@ Switch with Ctrl-Alt-F1 through Ctrl-Alt-F12. Each terminal starts its
 own shell on first use, subject to available memory. Jobs continue on
 hidden terminals. Return to Ctrl-Alt-F1 for the original shell. See [terminal handlers](NATIVE_C.md#terminal-signals).
 
-Setup installs TinyCC, downloaded apps and all BusyBox commands in `/bin`. The new commands are `cp`, `mv`, `rm`, `mkdir`, `rmdir`, `touch`, `grep`, `find` and `clear`. See the [command guide](https://github.com/EFI64-DOS/busybox#readme) for supported options.
+Setup installs TinyCC, downloaded apps and all BusyBox commands in `/bin`. Run `ps` or `top` to monitor processes across all terminals. Press Q to quit `top`, or run `top -bn1` for one report. Use `uptime` to see elapsed time and load averages. Read individual records with `cat /proc/self/status` or `cat /proc/2/status`.
+
+**`killall sleep` signals every matching process on every terminal.** Use `kill %1` to stop just one local job. See the [command guide](https://github.com/EFI64-DOS/busybox#readme) for supported options.
 
 Try these commands on a disposable writable disk image.
 

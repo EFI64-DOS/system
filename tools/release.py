@@ -10,7 +10,7 @@ components = "avian boot busybox curses efs emu2 installer kernel legacy lwip ne
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
     "avian": "src classpath include LICENSE.txt",
-    "busybox": "shell/hush.c shell/match.c shell/match.h coreutils/cp.c coreutils/mv.c coreutils/libcoreutils/cp_mv_stat.c coreutils/libcoreutils/coreutils.h coreutils/rm.c coreutils/mkdir.c coreutils/rmdir.c coreutils/touch.c console-tools/clear.c coreutils/echo.c coreutils/true.c coreutils/false.c libbb/bb_cat.c libbb/process_escape_sequence.c LICENSE",
+    "busybox": "procps/kill.c procps/uptime.c shell/hush.c shell/match.c shell/match.h coreutils/cp.c coreutils/mv.c coreutils/libcoreutils/cp_mv_stat.c coreutils/libcoreutils/coreutils.h coreutils/rm.c coreutils/mkdir.c coreutils/rmdir.c coreutils/touch.c console-tools/clear.c coreutils/echo.c coreutils/true.c coreutils/false.c libbb/bb_cat.c libbb/process_escape_sequence.c LICENSE",
     "curses": "common pdcurses *.h README.md",
     "emu2": "src LICENSE README.md",
     "installer": "include library LICENSE",

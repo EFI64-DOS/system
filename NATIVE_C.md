@@ -344,6 +344,31 @@ group within the same terminal. Background console reads normally cause
 SIGTTIN. SIGSTOP and SIGKILL cannot be caught. Rebuild applications with
 the updated runtime for these interfaces.
 
+## Process files
+
+The kernel mounts a read-only process view at `/proc` on C: for native
+programs. Each open captures a snapshot. Read with `fopen` and `fread`,
+seek within that snapshot, then close and reopen to refresh it. A PID
+can disappear between listing the directory and opening a file.
+
+| File | Contents |
+| --- | --- |
+| `/proc/uptime` | Monotonic uptime and estimated idle seconds |
+| `/proc/loadavg` | 1, 5 and 15 minute averages of runnable native processes, runnable/total counts and highest listed PID |
+| `/proc/stat` | Sampled user, nice (zero), system and idle ticks, plus runnable count |
+| `/proc/meminfo` | Kernel heap capacity and free space including reusable allocations, in KiB |
+| `/proc/PID/status` | Name, state, PID, parent, process group, terminal, private KiB and user ticks |
+| `/proc/PID/comm` | Executable basename without .exe, up to 63 bytes |
+| `/proc/PID/cmdline` | NUL-separated arguments, up to 512 bytes including the final NUL |
+| `/proc/PID/stat` | Linux-style fields 1 through 24, including user ticks (14), start ticks (22), private bytes (23) and private pages (24) |
+
+Replace PID with a decimal process ID or `self` for the opener. States
+are R (runnable), S (waiting), T (stopped) and Z (awaiting collection).
+The timer samples at 250 Hz. Private memory covers the native image,
+stack, heap, startup arguments and syscall gates. It excludes the shared
+framebuffer and kernel allocations. The view covers all terminals on
+this single-user system. Avoid passing secrets on command lines.
+
 ## Processes and pipes
 
 Include `<unistd.h>`, `<sys/wait.h>` and `<fcntl.h>`. Build programs against the
