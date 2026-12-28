@@ -81,7 +81,7 @@ int main(int argc, char **argv) {
 }
 ```
 
-BusyBox hush passes the executable name in `argv[0]` and sets `argv[argc]` to `NULL`. For this command, `argc` is 3. Quotes group arguments and the shell supports expansion, pipes and redirection. Native commands use `execvp` with a semicolon-separated PATH and optional `.EXE` suffix. Run DOS programs with `dos program.com`.
+Bash passes the executable name in `argv[0]` and sets `argv[argc]` to `NULL`. For this command, `argc` is 3. Quotes group arguments and the shell supports expansion, pipes and redirection. Native commands use `execvp` with a semicolon-separated PATH and optional `.EXE` suffix. Run DOS programs with `dos program.com`.
 
 ## Read the keyboard
 
@@ -382,7 +382,7 @@ int main(void) {
 
 `SIG_IGN` ignores the corresponding shortcut. Default SIGINT and SIGQUIT
 end the foreground command. Default SIGTSTP suspends the foreground job.
-Resume it from hush with `fg` or `bg`. Ctrl-D sends EOF to cooked
+Resume it from Bash with `fg` or `bg`. Ctrl-D sends EOF to cooked
 console reads. For direct key handling, include `<efi64dos.h>` and use
 `edos_tty_raw(1)`, then restore with `edos_tty_raw(0)`. PDCurses `raw()`
 and polling `kbd_poll_event` enable raw input. The shell has its own
@@ -545,13 +545,13 @@ int main(void) {
 - `fork()` shares the image, stack, arguments, environment and allocated heap
   in separate address spaces. A write to a shared writable page makes a
   private 4 KiB copy. Each process retains independent descriptor slots. Flush buffered output first. The child gets zero
-  and the parent gets the child PID. The BusyBox shell has its own PID. PID 1 adopts
+  and the parent gets the child PID. The Bash shell has its own PID. PID 1 adopts
   orphans. Use `getpid()` and `getppid()` for current IDs.
 - `execve(path, argv, envp)` replaces the image and retains the PID.
   A failed load returns −1 with the original image and descriptors intact.
   Pass null-terminated vectors with up to 512 entries each. Strings and
   pointer tables share a 64 KiB startup area. `execvp` inherits `environ`,
-  searches semicolon-separated DOS `PATH` entries and tries an omitted
+  searches colon-separated POSIX or semicolon-separated DOS `PATH` entries and tries an omitted
   `.EXE` suffix. Without PATH it checks the current directory and `C:\`.
 - `waitpid` accepts a positive child PID, −1 for any child, zero for the
   caller's group or a negated process group ID. `WNOHANG` returns zero
@@ -709,14 +709,72 @@ Fresh EFS installations link `/include`, `/lib` and `/lib64` to their counterpar
 
 Guest TinyCC includes the standard C headers and runtime internally. It also searches `/usr/local/include` and `/usr/include` for additional headers. Setup installs the OS headers including `edos_tls.h` and `curses.h` in `/usr/include` and the 64-bit archives in `/usr/lib64`. After explicit `-L` paths, TinyCC searches `/usr/local/lib64`, `/usr/local/lib`, `/usr/lib64` and `/usr/lib`. For example, run `tcc hello.c -lpdcurses -o /tmp/hello.exe` to link a curses program.
 
+### Executable names and interpreters
+
+Bash tries the exact name first. To run a program in the current directory
+use `./name`. Native executables start with `EDOS`. The loader also accepts
+PE32+ binaries. An MZ program without a PE signature runs in the DOS emulator
+from a root shell. The emulator accepts up to 14 arguments after the program
+name. It retains the same privilege restriction as the DOS shell command.
+
+For scripts the kernel accepts a first line up to 511 bytes after the
+`#!` marker, LF or CRLF, and one optional argument. It passes the script
+path and the original arguments after that argument. Use a full interpreter
+path such as `#!/bin/awk -f`. An omitted .exe suffix is tried if necessary.
+Recursive interpretation stops after four levels. Use `chmod +x script`
+to enable execution on EFS. Normal file permissions still apply.
+
+### System identification
+
+Include `<sys/utsname.h>` and call `uname(&info)` with a `struct utsname`.
+On success it returns 0 and supplies sysname, nodename, release, version
+and machine. The current implementation reports fixed platform information,
+including EFI64-DOS and x86_64. Run `uname -a` to print the fields.
+
+### Using GCC on the host
+
+After installing the SDK, put its bin directory on PATH. Supply an AMD64
+MinGW-w64 cross compiler on PATH or set EFI64DOS_GCC to its absolute path
+for the edos-gcc driver. For CMake select
+`lib/cmake/efi64dos/efi64dos-gcc.cmake` from the SDK in a fresh build
+directory and optionally set `-DEFI64DOS_GCC=/path/to/x86_64-w64-mingw32-gcc`.
+
+```sh
+edos-gcc -shared twice.c -o libtwice.dynll
+edos-gcc main.c -L. -ltwice -o demo
+```
+
+GCC produces C objects and the EDOS linker writes the final executable.
+TinyCC is still available on both the host and EFI64-DOS.
+
+### Using GCC inside EFI64-DOS
+
+Run `setup` and select **GCC 17 C compiler** to download GCC alongside TinyCC.
+For a developer image, build the optional `gcc-bootdisk` target with `EFI64DOS_BUILD_GCC=ON`
+and a space-free `EFI64DOS_GCC_WORK` directory. See the GNU repository's
+README for the host prerequisites. Boot `efi64dos-gcc.img` to use
+`/bin/GCC.EXE`, `/bin/CC1.EXE` and `/bin/TCC.EXE` together.
+
+```sh
+gcc DEMO.C -o hello.exe
+./hello.exe
+gcc -O2 -c DEMO.C -o hello.o
+gcc hello.o -o optimized.exe
+./optimized.exe
+```
+
+GCC compiles C code in the guest. TinyCC assembles and links the output.
+Use one C source per compilation and link multiple objects in a separate
+invocation. This port supports a subset of GCC options and GAS assembly.
+
 ### Native shared libraries
 
 The SDK and guest TinyCC support EDOS shared libraries on x86-64. A native
-`.so` uses the EDOS header and Microsoft x64 calling convention. Linux ELF
+`.dynll` uses the EDOS header and Microsoft x64 calling convention. Linux ELF
 libraries and Windows DLLs require different loaders.
 
 For example, put `int twice(int x) { return 2*x; }` in `twice.c`. Build
-it on a writable EFI64-DOS system with `tcc -shared twice.c -o /usr/lib64/libtwice.so`.
+it on a writable EFI64-DOS system with `tcc -shared twice.c -o /usr/lib64/libtwice.dynll`.
 An executable can declare `extern int twice(int);` and link with
 `tcc main.c -ltwice -o /tmp/demo.exe`. The kernel resolves the import
 before entering the executable. To load it on demand, compile the following
@@ -727,7 +785,7 @@ program without `-ltwice`.
 #include <stdio.h>
 
 int main(void) {
-    void *lib = dlopen("libtwice.so", RTLD_NOW | RTLD_LOCAL);
+    void *lib = dlopen("libtwice.dynll", RTLD_NOW | RTLD_LOCAL);
     if (!lib) { puts(dlerror()); return 1; }
     int (*twice)(int) = dlsym(lib, "twice");
     if (!twice) { puts(dlerror()); dlclose(lib); return 1; }
@@ -746,7 +804,7 @@ add_executable(DEMO.EXE main.c)
 target_link_libraries(DEMO.EXE PRIVATE twice EFI64DOS::runtime)
 ```
 
-Install the generated `libtwice.so` in `/usr/lib64` and the executable in
+Install the generated `libtwice.dynll` in `/usr/lib64` and the executable in
 `/usr/bin`. The kernel resolves bare names and declared dependencies under
 `C:/usr/lib64`. Pass a full path to `dlopen` for other locations. Each
 library exports its public definitions. Mark private helpers `static`.

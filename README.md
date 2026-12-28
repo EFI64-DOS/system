@@ -1,6 +1,6 @@
 # EFI64-DOS
 
-EFI64-DOS is an experimental x86-64 operating system with UEFI and BIOS loaders, the BusyBox hush shell, an internal x86 emulator and a userland JamVM runtime with GNU Classpath.
+EFI64-DOS is an experimental x86-64 operating system with UEFI and BIOS loaders, GNU Bash, an internal x86 emulator and a userland JamVM runtime with GNU Classpath.
 
 ## Clone the workspace
 
@@ -11,7 +11,7 @@ Run these commands from the directory where you want to create the workspace. If
 ```sh
 mkdir -p efi64dos-workspace
 cd efi64dos-workspace
-for repo in system boot runit musl-libc openssl busybox gui legacy shared efs kernel installer net lwip emu2 jamvm Nuklear shadow zlib newlib curses qemu test doom quake nano tinycc; do
+for repo in system boot runit musl-libc openssl gnu gui legacy shared efs kernel installer net lwip emu2 jamvm Nuklear shadow zlib newlib curses qemu test doom quake tinycc; do
   if [ ! -d "$repo" ]; then
     git clone "https://github.com/EFI64-DOS/$repo.git" "$repo" || break
   fi
@@ -26,7 +26,7 @@ Install Homebrew `ca-certificates` or pass `-DTLS_ROOTS=/path/to/public.pem` at 
 
 Run the remaining commands from `efi64dos-workspace/`. In CLion, open `system/CMakeLists.txt` for the combined build. The workspace directory itself does not need a Git repository.
 
-For a [build without bundled applications](#install-the-userland-sdk), omit `test`, `doom`, `nano` and `quake` from the loop and configure with `-DBUILD_BUNDLED_APPS=OFF`. CMake fetches third-party sources into each component’s ignored `upstream/` directory. The organization repositories are independent checkouts, so `git clone --recursive` on `system` alone will not populate the workspace.
+For a [build without bundled applications](#install-the-userland-sdk), omit `test`, `doom` and `quake` from the loop and configure with `-DBUILD_BUNDLED_APPS=OFF`. CMake fetches third-party sources into each component’s ignored `upstream/` directory. The organization repositories are independent checkouts, so `git clone --recursive` on `system` alone will not populate the workspace.
 
 ## Workspace layout
 
@@ -39,7 +39,7 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 | [efs](https://github.com/EFI64-DOS/efs) | EFS1 kernel driver, boot reader, image tool and read/write FUSE wrapper |
 | [kernel](https://github.com/EFI64-DOS/kernel) | Native kernel, console, filesystems and startup commands |
 | [gui](https://github.com/EFI64-DOS/gui) | Graphical desktop, Explorer, applets and optional Chicago95 icons |
-| [busybox](https://github.com/EFI64-DOS/busybox) | Ring 3 hush shell and selected applets |
+| [gnu](https://github.com/EFI64-DOS/gnu) | Bash, Coreutils, Gnulib, Awk, grep, sed, Wget, nano and the optional GCC toolchain |
 | [net](https://github.com/EFI64-DOS/net) | Polled Intel, Realtek and NVIDIA nForce Ethernet drivers, kernel HAL and shell diagnostics |
 | [lwip](https://github.com/EFI64-DOS/lwip) | IPv4 stack, DHCP, DNS, TCP and UDP kernel support |
 | [installer](https://github.com/EFI64-DOS/installer) | Kernel installer, partition planner and customizable file manifest |
@@ -53,8 +53,6 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 | [zlib](https://github.com/EFI64-DOS/zlib) | Compression routines linked into the kernel |
 | [newlib](https://github.com/EFI64-DOS/newlib) | Kernel build dependency. Deprecated for applications. Use [musl libc](https://github.com/EFI64-DOS/musl-libc). |
 | [curses](https://github.com/EFI64-DOS/curses) | PDCursesMod library and EFI64-DOS terminal backend |
-| [wget](https://github.com/EFI64-DOS/wget) | Optional GNU Wget HTTPS subset compiled by Setup in the guest |
-| [nano](https://github.com/EFI64-DOS/nano) | GNU nano editor port |
 | [doom](https://github.com/EFI64-DOS/doom) | DoomGeneric port and platform adapter |
 | [tinycc](https://github.com/EFI64-DOS/tinycc) | EDOS v1 C compiler for macOS and EFI64-DOS, bundled as `TCC.EXE` with `DEMO.C` |
 | [quake](https://github.com/EFI64-DOS/quake) | QuakeGeneric port and platform adapter |
@@ -84,7 +82,7 @@ Build the standalone ports with `cmake --build cmake-build-debug --target CURSES
 
 ### Install the userland SDK
 
-Use a fresh build directory for the SDK. `BUILD_BUNDLED_APPS` defaults to `ON`. Turning it off skips the DoomGeneric, nano and QuakeGeneric downloads, omits the seven guest applications and the demo source from the boot images, and keeps the host EDOS linker and PDCursesMod for the SDK. Keep `tinycc` and `busybox` in both configurations. The shell is mandatory.
+Use a fresh build directory for the SDK. `BUILD_BUNDLED_APPS` defaults to `ON`. Turning it off skips the DoomGeneric, nano and QuakeGeneric downloads, omits the seven guest applications and the demo source from the boot images, and keeps the host EDOS linker and PDCursesMod for the SDK. Keep `tinycc` and `gnu` in both configurations. The shell is mandatory.
 
 ```sh
 cmake -S system -B build/sdk -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/system/x86_64-efi-toolchain.cmake" \
@@ -107,7 +105,7 @@ cmake --build build/doom -j4
 To rebuild all seven applications against the installed SDK, run
 
 ```sh
-for app in test doom quake nano tinycc; do
+for app in test doom quake tinycc; do
   cmake -S "$app" -B "build/system-sdk-apps/$app" \
     -DCMAKE_TOOLCHAIN_FILE=/usr/local/efi64dos-sdk/lib/cmake/efi64dos/efi64dos-toolchain.cmake &&
   cmake --build "build/system-sdk-apps/$app" -j4 || exit 1
@@ -173,17 +171,25 @@ The Java runtime consists of `/bin/JAVA.EXE` and `/classpath.jar` on EFS. Instal
 
 The firmware loaders pass the EFS volume identifier to the kernel. On the dual-firmware disk, the boot EFS volume becomes `C:` even when other data disks are attached. It contains `KERNEL.EXE`, `/etc/runit/1`, the applications, `classpath.jar` and the installation manifest `INSTALL.LST`. The FAT16 ESP contains only `EFI/BOOT/BOOTX64.EFI` and `blcfg.plist`. On a standalone image it is `D:`. Both loaders resolve the kernel path on EFS with exact spelling. Rebuild old images before using this layout. Avoid attaching duplicate clones of one boot image at the same time.
 
-### BusyBox shell
+### GNU Bash and Coreutils
 
-Setup lists BusyBox as one required component. Run `busybox --list` to see every installed applet in `/bin`. The kernel requires `C:/bin/sh.exe` on the boot volume. It panics if the shell is missing. Upgrade the kernel, shell, runit binaries and startup scripts together. Setup creates `/bin`, `/usr/bin`, the [SDK directories](NATIVE_C.md#guest-sdk-paths) and an empty `/tmp` mount point on EFS.
+Setup installs Bash, GNU Coreutils and the native system utilities together. Both `/bin/sh.exe` and `/bin/bash.exe` run GNU Bash. The default PATH is `/usr/bin:/bin`. Use `./name` for programs in the working directory. The shell searches for the .exe suffix automatically.
+
+The GNU executables are `arch basename cat dirname echo false head mkdir printenv pwd rmdir sleep touch true tty uname unlink whoami yes`. Bash builtins take precedence. Use `type cat` to inspect command lookup and `/bin/echo.exe --version` for the external command. The port uses the kernel line editor, byte-oriented text and current modification times for touch. It does not include Readline or arbitrary timestamp setting.
+
+GNU Awk runs as `awk` or `gawk`. The image also includes GNU sed, a GNU grep subset and the GNU Wget HTTPS subset. Native EFI64-DOS commands provide `ls cp mv rm find clear ps top killall uptime free df du`. The legacy `type.exe` alias runs GNU cat. BusyBox and hush are no longer installed.
+
+Use `./program` for an extensionless EDOS file or a script starting with a shebang such as `#!/bin/bash` or `#!/bin/awk -f`. The kernel checks execute access, retains the original arguments and permits four interpreter levels. A root Bash session can also start extensionless DOS MZ executables. PE32+ files still go through the native loader.
+
+The kernel requires `C:/bin/sh.exe` on the boot volume. It panics if the shell is missing. Upgrade the kernel, shell, runit binaries and startup scripts together. Setup creates `/bin`, `/usr/bin`, the [SDK directories](NATIVE_C.md#guest-sdk-paths) and an empty `/tmp` mount point on EFS.
 
 The kernel mounts a fresh RAM-only filesystem at `/tmp` (`C:/tmp`) on every boot, including from the read-only CD. Its 16 MiB limit includes EFS metadata. File data uses heap blocks on demand. All terminals share this directory. Run `df -h /tmp` to check available space. Rebooting discards its contents. Any files from an older installation under the mount point remain hidden on disk. Use a persistent directory for files you want to keep.
 
-After startup, BusyBox hush runs in Ring 3. Use `help` to see available built-ins, `sh -c "echo hello"` to run a command, and `sh script` to run a file. The port includes selected applets and supports pipes and redirection. Use forward slashes because hush treats backslashes as escapes. Use `dos program.com` to start a DOS application. Press Ctrl-C to interrupt a foreground command, Ctrl-D for EOF or Ctrl-Z to suspend the foreground job.
+After startup, Bash runs in Ring 3. Use `help` to see available built-ins, `sh -c "echo hello"` to run a command, and `sh script` to run a file. The shell supports pipes and redirection. Use forward slashes because Bash treats backslashes as escapes. Use `dos program.com` to start a DOS application. Press Ctrl-C to interrupt a foreground command, Ctrl-D for EOF or Ctrl-Z to suspend the foreground job.
 
 Run `wget -O /tmp/page.html https://example.com/` to save a page. Native C programs can use the [SDK TLS and HTTPS calls](NATIVE_C.md#download-over-https) with the installed provider.
 
-The required BusyBox applet is available as `/bin/wget.exe`. For the optional [GNU Wget HTTPS subset](https://github.com/EFI64-DOS/wget), select `/usr/bin/WGET.EXE` with **Space** during installation or run `setup` later. Setup fetches the pinned source, verifies it and builds the program with TinyCC. New shells search `/usr/bin` first. Check `wget --version` or try `wget --spider https://example.com/`. This port handles one URL on port 443 and up to 8 MiB including response headers.
+Run `wget --spider https://example.com/` to check HTTPS. The bundled client handles one URL on port 443 and up to 8 MiB including response headers.
 
 Both providers read `/etc/ssl/certs/ca-certificates.crt` on every request. To update trust, replace it as root with the generated PEM output, owned by root with mode `0644`. A missing or untrusted store prevents HTTPS downloads.
 
@@ -198,7 +204,7 @@ The first GUI build downloads 18 pinned Chicago95 PNGs into the ignored `gui/ups
 
 Click Start or press F10 for shortcuts from `/home/<username>/.start`.
 Ctrl-N opens another Explorer. Each folder opened from Start gets its own
-window. Choose Terminal or press Ctrl-T to run another BusyBox session.
+window. Choose Terminal or press Ctrl-T to run another Bash session.
 Use Alt-Tab to switch windows. Explorer, Notes and Task Manager run in
 separate processes. Put icons in `Desktop` and save Notes
 to `Documents` with F2. Click taskbar buttons to minimize or restore open
@@ -207,7 +213,7 @@ to launch programs, including background jobs such as `sleep 60 &`. Task
 Manager shows processes across terminals, users, services, CPU, heap and
 network activity. Update the kernel, GUI and musl-linked applications together.
 Drag title bars to move windows and
-the bottom-right grips to resize them. Press Esc to return to BusyBox.
+the bottom-right grips to resize them. Press Esc to return to Bash.
 
 ### Devices and mounted drives
 
@@ -232,16 +238,16 @@ zero and the hardware random devices. In QEMU use `-cpu max` for RDRAND.
 ### Jobs and virtual terminals
 
 Try `sleep 60 &` and `jobs -l`, then `fg %1`. Press Ctrl-Z to return to
-hush. Use `bg %1` to resume in the background and `kill %1` to end the
+Bash. Use `bg %1` to resume in the background and `kill %1` to end the
 job. Run `wait` to wait for completion. A pipeline forms a single job.
 
 Switch with Ctrl-Alt-F1 through Ctrl-Alt-F12. Each terminal starts its
 own shell on first use, subject to available memory. Jobs continue on
 hidden terminals. Return to Ctrl-Alt-F1 for the original shell. See [terminal handlers](NATIVE_C.md#terminal-signals).
 
-Setup installs TinyCC, downloaded apps and all BusyBox commands in `/bin`. Run `ps` or `top` to monitor processes across all terminals. Press Q to quit `top`, or run `top -bn1` for one report. Use `uptime` to see elapsed time and load averages. Read individual records with `cat /proc/self/status` or `cat /proc/2/status`.
+Setup installs TinyCC and the shell utilities in `/bin`. Run `ps` or `top` to monitor processes across all terminals. Press Q to quit `top`, or run `top -bn1` for one report. Use `uptime` to see elapsed time and load averages. Read individual records with `cat /proc/self/status` or `cat /proc/2/status`.
 
-**`killall sleep` signals every matching process on every terminal.** Use `kill %1` to stop just one local job. See the [command guide](https://github.com/EFI64-DOS/busybox#readme) for supported options.
+**`killall sleep` signals every matching process on every terminal.** Use `kill %1` to stop just one local job.
 
 Try these commands on a disposable writable disk image.
 
@@ -277,7 +283,14 @@ Attach an additional FAT drive with `-drive format=raw,file=fat:rw:qemu/esp` for
 Build with `cmake --build cmake-build-debug --target installer-iso -j4`.
 The core installs offline. The [package catalog](packages.json)
 offers [pdpmake](https://github.com/EFI64-DOS/pdpmake) as MAKE.EXE, HELLO, SKETCH, CURSES, GNU nano, Doom and Quake as optional guest builds.
-Space selects a program. Enter downloads only selected source packages from
+Choose **GCC 17 C compiler** to install the optional native compiler.
+Setup downloads about 12 MiB from the [GNU package branch](https://github.com/EFI64-DOS/gnu/tree/packages/gcc-17)
+and verifies the names, lengths and contents of both EDOS executables using
+the catalog SHA-256 digest. Allow 35 MiB on EFS for `/bin/GCC.EXE` and
+`/bin/CC1.EXE`. TinyCC is always available offline and handles assembly and
+linking for GCC. See [guest usage](NATIVE_C.md#using-gcc-inside-efi64-dos).
+
+Space selects a program. For source builds, Enter fetches selected packages from
 GitHub, checks pinned hashes and runs guest TinyCC before the final disk review.
 Online builds require DHCP, DNS, NTP, HTTPS and RDRAND. For a new disposable disk use
 
@@ -288,13 +301,15 @@ qemu-system-x86_64 -cpu max -m 512 -nic user,model=e1000 -boot order=d \
 ```
 
 Boot the installed disk and run **`setup`** or **`setup.exe`** from any directory.
-BusyBox searches `C:/usr/bin` on PATH and launches `/usr/bin/SETUP.EXE`.
+Bash searches `C:/usr/bin` on PATH and launches `/usr/bin/SETUP.EXE`.
 This opens Add Features without access to the partition planner.
-Use **Space** to select missing programs and **Enter** to download, compile
-and save them on C:. Existing files are kept. **Q** returns to the shell.
+Use **Space** to select missing programs and **Enter** to download
+and install them on C:. Existing files are kept. **Q** returns to the shell.
 
 To change the release menu, edit [packages.json](packages.json). The `media`
-list controls local files. Each `downloads` entry names an output, compiler
+list controls local files. The GCC binary entry pins the package commit and digest. Refresh
+it using `python3 system/tools/packages.py --pin GCC.EXE 0 /path/to/package-checkout`
+with the binary branch checked out. Each source entry names an output, compiler
 defines, curses linkage and source archives with pinned commits and ordered
 file lists. After reviewing a committed checkout, refresh an archive with
 `python3 system/tools/packages.py --pin MAKE.EXE 0 pdpmake` from the workspace.
@@ -351,7 +366,7 @@ For Ventoy, copy the ISO file to its data partition and choose normal boot. The 
 
 ### Startup with runit
 
-The kernel runs the boot menu commands, then starts `/bin/RUNIT.EXE` as PID 1. Move old AUTOEXEC.BAT commands into `/etc/runit/1` using BusyBox shell syntax. The kernel no longer reads the batch file. Edit the files under `runit/etc` and rebuild the images, or customize them on an installed writable EFS volume.
+The kernel runs the boot menu commands, then starts `/bin/RUNIT.EXE` as PID 1. Move old AUTOEXEC.BAT commands into `/etc/runit/1` using Bash syntax. The kernel no longer reads the batch file. Edit the files under `runit/etc` and rebuild the images, or customize them on an installed writable EFS volume.
 
 1. Stage 1 runs one-time startup commands synchronously.
 2. Stage 2 starts `/bin/RUNSVDIR.EXE /etc/service`. Each service directory contains a shell script named `run`. Keep its program in the foreground using `exec`. The supervisor restarts exited services. Create a file named `down` alongside `run` to stop a service and remove it to enable it again.

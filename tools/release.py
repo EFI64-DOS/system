@@ -6,18 +6,30 @@ import sys
 import tarfile
 
 workspace = Path(__file__).resolve().parents[2]
-components = "ca-certificates Nuklear shadow jamvm boot busybox curses efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl runit qemu shared system tinycc zlib".split()
+components = "ca-certificates Nuklear shadow jamvm boot gnu curses efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl runit qemu shared system tinycc zlib".split()
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
+    "gawk": "support missing_d posix COPYING",
+    "grep": "src COPYING",
+    "sed": "sed COPYING",
+    "bash": "builtins include lib/sh lib/glob lib/tilde COPYING",
+    "coreutils": "src COPYING",
+    "gnulib": ("doc/COPYING.LESSERv2 doc/COPYING.LESSERv3 doc/COPYINGv2 doc/COPYINGv3 "
+               "lib/basename.c lib/basename-lgpl.c lib/basename-lgpl.h lib/dirname-lgpl.c "
+               "lib/dirname.h lib/filename.h lib/full-read.c lib/full-read.h lib/full-write.c "
+               "lib/full-write.h lib/idx.h lib/modechange.c lib/modechange.h lib/safe-read.c "
+               "lib/safe-read.h lib/safe-write.c lib/safe-write.h lib/stat-macros.h "
+               "lib/stripslash.c lib/sys-limits.h"),
     "Nuklear": "nuklear.h LICENSE",
     "runit": "src COPYING",
     "musl-libc": "arch include src tools/mkalltypes.sed COPYRIGHT",
     "shadow": "lib src COPYING",
     "jamvm": "src COPYING",
-    "busybox": "coreutils/tty.c coreutils/du.c procps/free.c procps/kill.c procps/uptime.c shell/hush.c shell/match.c shell/match.h coreutils/cp.c coreutils/mv.c coreutils/libcoreutils/cp_mv_stat.c coreutils/libcoreutils/coreutils.h coreutils/rm.c coreutils/mkdir.c coreutils/rmdir.c coreutils/touch.c console-tools/clear.c coreutils/echo.c coreutils/true.c coreutils/false.c libbb/bb_cat.c libbb/bb_strtonum.c libbb/process_escape_sequence.c LICENSE",
     "curses": "common pdcurses *.h README.md",
     "emu2": "src LICENSE README.md",
-    "openssl": "",
+    # The service is configured no-tests. Keep its build files and sources
+    # but omit the large, unused EVP test-vector corpus from SOURCE.TGZ.
+    "openssl": ":(exclude)test/recipes/30-test_evp_data",
     "installer": "include library LICENSE",
     "lwip": "src COPYING",
     "newlib": "newlib/libc/stdio newlib/libc/locale/setlocale.h newlib/libc/stdlib/local.h COPYING.NEWLIB",
@@ -36,6 +48,19 @@ def export(repo, dest, revision, paths=()):
                    input=git(repo, "archive", revision, *paths))
 
 
+def stage_gnu(repo, dest, versions):
+    for name in ("bash", "coreutils", "gnulib", "gawk", "grep", "sed"):
+        config = (dest / name / "CMakeLists.txt").read_text()
+        _, project, pin, _ = re.search(r"prepare_source\(([^)]+)\)", config)[1].split()
+        versions.append(f"{project} {pin}")
+        paths = inputs[name].split()
+        upstream = repo / name / "upstream"
+        if name in ("bash", "gawk"):
+            files = git(upstream, "ls-tree", "--name-only", pin).decode().splitlines()
+            paths.extend(f for f in files if f.endswith((".h", ".c")))
+        export(upstream, dest / name / "upstream", pin, paths)
+
+
 def stage(src):
     versions = []
     for name in components:
@@ -46,6 +71,9 @@ def stage(src):
         org = "ebe-forks" if name == "ca-certificates" else "EFI64-DOS"
         versions.append(f"{org}/{name} {revision}")
         export(repo, dest, revision)
+        if name == "gnu":
+            stage_gnu(repo, dest, versions)
+            continue
         if name not in inputs:
             continue
         config = (dest / "CMakeLists.txt").read_text()
@@ -106,7 +134,11 @@ def main():
     docs = [system / "THIRD_PARTY.md", system / "LICENSE", system / "LICENSE.GPL-2.0",
             system / "LICENSE.GPL-3.0", system / "SDK-LICENSE.md", system / "LICENSE.MIT",
             *sorted((system / "licenses").glob("*.txt"))]
-    docs.extend([src / "ca-certificates/debian/copyright",
+    docs.extend([*(src / "gnu" / name / "upstream/COPYING"
+                   for name in ("bash", "coreutils", "gawk", "grep", "sed")),
+                 src / "gnu/wget/COPYING",
+                 *sorted((src / "gnu/gnulib/upstream/doc").glob("COPYING*")),
+                 src / "ca-certificates/debian/copyright",
                  src / "jamvm/upstream/COPYING", src / "jamvm/classpath-upstream/LICENSE",
                  src / "jamvm/classpath-upstream/COPYING", src / "Nuklear/upstream/LICENSE",
                  src / "shadow/upstream/COPYING", src / "runit/upstream/COPYING",

@@ -1,6 +1,6 @@
 {
   "media": [
-    "! BusyBox",
+    "! Userland",
     "! runit",
     "+ /bin/OPENSSL.EXE",
     "+ /bin/JAVA.EXE",
@@ -32,25 +32,6 @@
     "- /DEMO.C"
   ],
   "downloads": {
-    "WGET.EXE": {
-      "directory": "/usr/bin",
-      "freestanding": true,
-      "curses": false,
-      "defines": [],
-      "sources": [
-        {
-          "repo": "EFI64-DOS/wget",
-          "revision": "502a4b553cb306e26c9d88b5eddaeff1698c5248",
-          "sha256": "cc1c928fe870d617044573ab981e266529571bdc0c743403bad8e686036c849a",
-          "files": [
-            "src/wget.c",
-            "src/port.h",
-            "src/http.h",
-            "src/url.h"
-          ]
-        }
-      ]
-    },
     "MAKE.EXE": {
       "curses": false,
       "defines": [],
@@ -487,6 +468,13 @@
           ]
         }
       ]
+    },
+    "GCC.EXE": {
+      "binary": {
+        "repo": "EFI64-DOS/gnu",
+        "revision": "5ee8c6bf99b16bd5dc5ec217e2fef0c8ff9b6954",
+        "sha256": "08c72bd9436e341f932243cf464d8aa8abe08c5e2a19761da49fbba0b61dd97d"
+      }
     }
   }
 }

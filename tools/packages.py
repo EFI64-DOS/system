@@ -29,9 +29,9 @@ def pin(source, directory):
 
 def generate(catalog, output):
     profile = catalog["media"].copy()
-    require(profile.count("! BusyBox") == 1, "BusyBox must be required")
+    require(profile.count("! Userland") == 1, "Userland must be required")
     # The image builder adds the group automatically for offline profiles too.
-    profile.remove("! BusyBox")
+    profile.remove("! Userland")
     require(profile.count("! runit") == 1, "runit must be required")
     profile.remove("! runit")
     for tool in ("etc/ssl/certs/ca-certificates.crt", "bin/TCC.EXE", "usr/include/curses.h", "usr/lib64/libpdcurses.a"):
@@ -43,6 +43,15 @@ def generate(catalog, output):
         require(directory in ("/bin", "/usr/bin"), target)
         path = directory + "/" + target
         profile.append("@ " + path)
+        if "binary" in recipe:
+            binary = recipe["binary"]
+            rev, digest = binary["revision"], binary["sha256"]
+            require(path == "/bin/GCC.EXE" and binary["repo"] == "EFI64-DOS/gnu", target)
+            require(re.fullmatch("[a-f0-9]{40}", rev) and re.fullmatch("[a-f0-9]{64}", digest), target)
+            rows.append('    {"/bin/GCC.EXE", 0, 0, {NULL}, {{'
+                        f'"EFI64-DOS/gnu", "{rev}", "{digest}", "CC1.EXE GCC.EXE "'
+                        ' }}, 1},')
+            continue
         freestanding = recipe.get("freestanding", False)
         require(type(freestanding) is bool and not (freestanding and recipe["curses"]), target)
         defines = recipe["defines"]
@@ -86,7 +95,15 @@ if __name__ == "__main__":
     data = json.loads(manifest.read_text())
     if args.pin:
         target, index, folder = args.pin
-        pin(data["downloads"][target]["sources"][int(index)], folder)
+        recipe = data["downloads"][target]
+        if "binary" in recipe:
+            require(target == "GCC.EXE" and index == "0", target)
+            source = dict(recipe["binary"], files=["CC1.EXE", "GCC.EXE"])
+            pin(source, folder)
+            del source["files"]
+            recipe["binary"] = source
+        else:
+            pin(recipe["sources"][int(index)], folder)
         manifest.write_text(json.dumps(data, indent=2) + "\n")
     else:
         generate(data, args.output)
