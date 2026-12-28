@@ -384,19 +384,61 @@ can disappear between listing the directory and opening a file.
 | --- | --- |
 | `/proc/uptime` | Monotonic uptime and estimated idle seconds |
 | `/proc/loadavg` | 1, 5 and 15 minute averages of runnable native processes, runnable/total counts and highest listed PID |
-| `/proc/stat` | Sampled user, nice (zero), system and idle ticks, plus runnable count |
-| `/proc/meminfo` | Kernel heap capacity and free space including reusable allocations, in KiB |
-| `/proc/PID/status` | Name, state, PID, parent, process group, terminal, private KiB and user ticks |
+| `/proc/stat` | Sampled user, nice (zero), system and idle ticks, plus runnable count and background network poll count |
+| `/proc/meminfo` | Heap capacity and reusable space in KiB, plus cumulative disk cache hits and misses |
+| `/proc/kmsg` | Timestamped 64 KiB kernel log snapshot. Use `dmesg` to print or `dmesg -c` as root to print and clear |
+| `/proc/PID/status` | Name, state, PID, parent, process group, terminal, real and effective UIDs and GIDs, mapped KiB and user ticks |
 | `/proc/PID/comm` | Executable basename without .exe, up to 63 bytes |
 | `/proc/PID/cmdline` | NUL-separated arguments, up to 512 bytes including the final NUL |
-| `/proc/PID/stat` | Linux-style fields 1 through 24, including user ticks (14), start ticks (22), private bytes (23) and private pages (24) |
+| `/proc/PID/stat` | Linux-style fields 1 through 24, including user ticks (14), start ticks (22), mapped bytes (23) and mapped pages (24) |
 
 Replace PID with a decimal process ID or `self` for the opener. States
 are R (runnable), S (waiting), T (stopped) and Z (awaiting collection).
-The timer samples at 250 Hz. Private memory covers the native image,
+The timer samples at 250 Hz. Mapped memory covers the native image,
 stack, heap, startup arguments and syscall gates. It excludes the shared
-framebuffer and kernel allocations. The view covers all terminals on
-this single-user system. Avoid passing secrets on command lines.
+framebuffer and kernel allocations. Shared CoW pages count in each process. The view covers all terminals. Avoid passing secrets on command lines.
+
+## Accounts and EFS permissions
+
+The first boot of an unconfigured volume opens a root shell. On a writable
+EFS installation, create the root password before creating other accounts.
+Use a CPU with RDRAND, such as QEMU `-cpu max`, for password salt generation.
+Enter passwords at the prompts. They are never command arguments.
+
+```sh
+passwd root 0
+passwd alice 1000 100
+```
+
+New terminals and subsequent boots now start `LOGIN.EXE`. Existing sessions
+keep their credentials. Switch to tty2 with Ctrl-Alt-F2 to try the new login.
+Use `passwd alice` to change a password and `su alice` to start another
+shell. `su` defaults to root. A non-root caller supplies the target password.
+Exit the nested shell to return. Rebuild or update old media with all four
+utilities before provisioning an account.
+
+The account service reads the root-owned `C:/etc/passwd` file (0600).
+Each line uses `username:salt:sha256:uid:gid:home:shell`. The digest is
+lowercase hexadecimal SHA-256 over the ASCII salt followed by the password
+bytes. New accounts use `/` and `/bin/sh.exe`. Home and shell paths must
+be absolute Unix paths. The service keeps hashes out of unprivileged
+processes and authorizes one group and user transition after authentication.
+The utilities use non-echoing terminal input, call `setgid` before `setuid`,
+and pass a fresh environment to `execve`.
+
+Include `<unistd.h>` and `<sys/stat.h>`. Real and effective IDs are available
+through `getuid`, `getgid`, `geteuid` and `getegid`. Fork and exec preserve
+credentials. IDs range from 0 to 65534. File owners can call `chmod` and
+root can call `chown`. Creation masks out group and other writes. Directory
+traversal requires search permission. Root bypasses rwx checks while
+immutable inodes remain protected. Non-root access to FAT is read-only.
+The kernel restricts clock changes, reboot, network configuration,
+installer disk operations and cross-user signals to root.
+
+This is an experimental single-CPU system. The password format uses a
+single salted SHA-256 digest. Use disposable credentials. Boot scripts,
+the boot medium and programs with access to the same terminal remain
+trusted.
 
 ## Processes and pipes
 
@@ -438,8 +480,9 @@ int main(void) {
 }
 ```
 
-- `fork()` copies the image, stack, arguments, environment and allocated heap
-  into a new address space. Flush buffered output first. The child gets zero
+- `fork()` shares the image, stack, arguments, environment and allocated heap
+  in separate address spaces. A write to a shared writable page makes a
+  private 4 KiB copy. Each process retains independent descriptor slots. Flush buffered output first. The child gets zero
   and the parent gets the child PID. The BusyBox shell has its own PID. PID 1 adopts
   orphans. Use `getpid()` and `getppid()` for current IDs.
 - `execve(path, argv, envp)` replaces the image and retains the PID.
@@ -507,6 +550,6 @@ Clang compiles C to x64 COFF objects. The SDK's `bin/edos-tcc` statically links 
 
 Return 0 for success and a positive value for an error. Use `echo $?` to inspect the previous command’s exit status. Returning from `main` and calling `exit(status)` run registered `atexit` handlers and flush streams. Calling `_exit(status)` skips those steps. Both paths release the process heap and descriptors. The parent can collect the exit status.
 
-EDOS and compatible PE32+ programs execute at CPL 3 with a private page table, stack, heap and argument copy. Newlib issues SYSCALL. A user page fault returns status 142 to the caller. Ring 3 processes are time-sliced. They share the filesystem and the console and framebuffer of their own terminal. Use trusted programs in a disposable VM.
+EDOS and compatible PE32+ programs execute at CPL 3 with a private page table, stack, heap and argument copy. Newlib issues SYSCALL. An invalid user memory access terminates the process with SIGSEGV. Ring 3 processes are time-sliced. They share the filesystem and the console and framebuffer of their own terminal. Use trusted programs in a disposable VM.
 
 Rebuild the kernel, TinyCC, SDK and apps together. The loader rejects older EDOS files without the page-aligned code boundary (status −2). The runtime supports one contiguous Newlib heap of up to 32 MiB including alignment overhead. See the [kernel notes](https://github.com/EFI64-DOS/kernel#native-process-isolation) for the calling convention and current limits.
