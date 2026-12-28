@@ -149,7 +149,7 @@ Keep TLS certificate and hostname verification enabled.
 
 The Newlib checkout supplies the EFI64-DOS application runtime and selected C implementations for the Microsoft x64 ABI. The host linker embeds the target Newlib archives. Rebuild and reinstall the SDK after changing Newlib. Build just the sample with `cmake --build cmake-build-debug --target HELLO.EXE`. With `BUILD_BUNDLED_APPS=ON`, both boot images include `HELLO.EXE`, `SKETCH.EXE`, `CURSES.EXE`, `DOOM.EXE`, `QUAKE.EXE`, `TCC.EXE` and `DEMO.C` on EFS. Supply your own game data.
 
-Native API version 4 adds [non-blocking key press and release events](NATIVE_C.md#poll-key-presses-and-releases). Programs can also use [monotonic clocks](NATIVE_C.md#measure-elapsed-time), Newlib file streams on mounted FAT and EFS drives and framebuffer drawing through [`newlib/include/efi64dos.h`](https://github.com/EFI64-DOS/newlib/blob/main/include/efi64dos.h). Rebuild the kernel, SDK, TinyCC and native applications together for [Ring 3 startup](NATIVE_C.md#startup-and-exit). If an older local `newlib/upstream` lacks `os_call` in `newlib/libc/sys/efi64dos/syscalls.c`, preserve your changes and move that checkout aside before configuring again. CMake will fetch the pinned source and apply the updated patch.
+Native API version 4 adds [non-blocking key press and release events](NATIVE_C.md#poll-key-presses-and-releases). Programs can also use [monotonic clocks](NATIVE_C.md#measure-elapsed-time), Newlib file streams on mounted FAT and EFS drives and framebuffer drawing through [`newlib/include/efi64dos.h`](https://github.com/EFI64-DOS/newlib/blob/main/include/efi64dos.h). Rebuild the kernel, SDK, TinyCC and native applications together for [Ring 3 startup](NATIVE_C.md#startup-and-exit). For [process creation and redirection](NATIVE_C.md#processes-and-pipes), if an older local `newlib/upstream` lacks `newlib/libc/sys/efi64dos/fcntl.S`, preserve your changes and move that checkout aside before configuring again. CMake will fetch the pinned source and apply the updated patch.
 
 See [Writing native C programs](NATIVE_C.md) for examples using `int main(void)` and `int main(int argc, char **argv)`, build instructions, supported Newlib functions and current limitations.
 
@@ -189,8 +189,8 @@ Attach an additional FAT drive with `-drive format=raw,file=fat:rw:qemu/esp` for
 ### Installer-only release
 
 Build with `cmake --build cmake-build-debug --target installer-iso -j4`.
-The core installs offline. The [network profile](https://github.com/EFI64-DOS/installer/blob/main/NETWORK.LST)
-offers HELLO, SKETCH, CURSES, GNU nano, Doom and Quake as optional guest builds.
+The core installs offline. The [package catalog](packages.json)
+offers [pdpmake](https://github.com/EFI64-DOS/pdpmake) as MAKE.EXE, HELLO, SKETCH, CURSES, GNU nano, Doom and Quake as optional guest builds.
 Space selects a program. Enter downloads only selected source packages from
 GitHub, checks pinned hashes and runs guest TinyCC before the final disk review.
 Online builds require DHCP, DNS, NTP, HTTPS and RDRAND. For a new disposable disk use
@@ -200,6 +200,19 @@ qemu-img create -f raw disposable.img 128M
 qemu-system-x86_64 -cpu max -m 512 -nic user,model=e1000 -boot order=d \
   -cdrom cmake-build-debug/EFI64DOS-Installer.iso -drive if=ide,format=raw,file=disposable.img
 ```
+
+After booting the installed disk, run **`setup`** to add more features.
+Use **Space** to select missing programs and **Enter** to download, compile
+and save them on C:. Existing files are kept. **Q** returns to the shell.
+
+To change the release menu, edit [packages.json](packages.json). The `media`
+list controls local files. Each `downloads` entry names an output, compiler
+defines, curses linkage and source archives with pinned commits and ordered
+file lists. After reviewing a committed checkout, refresh an archive with
+`python3 system/tools/packages.py --pin MAKE.EXE 0 pdpmake` from the workspace.
+Publish the pinned commit before shipping the ISO. CMake generates the trusted
+recipes and the initial INSTALL.LST together. Installed systems use that
+release's catalog even if the repository later changes.
 
 For publication, first configure the workspace to fetch dependencies.
 Run `python3 system/tools/release.py build/release` with a fresh output directory
@@ -224,7 +237,7 @@ qemu-system-x86_64 -m 512 -boot order=d -cdrom cmake-build-debug/efi64dos.iso \
 2. Use **J/K** to select a physical disk by number, capacity, model and serial. Press **Enter**. The running system disk is protected.
 3. On a blank disk the installer chooses **GPT for UEFI** or **MBR for BIOS/CSM**. Check the format shown in the planner. Whole-disk replacement with **W** is disabled on existing GPT disks. Use **N/P** to page through GPT slots. For a partial install, select a partition you can erase with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare slot. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
 4. To prepare another layout, **D** removes the selected slot from the plan. **C** creates an installation region in an empty slot using the largest aligned gap. Enter its size in MiB, then press **I**. Changes stay in memory until installation. **Q** discards the plan.
-5. Select files with **J/K** and toggle optional entries with **Space**. Press **Enter** to review. Edit [installer/INSTALL.LST](https://github.com/EFI64-DOS/installer/blob/main/INSTALL.LST) or set `-DINSTALLER_MANIFEST=/path/to/profile` to change the choices when building media.
+5. Select files with **J/K** and toggle optional entries with **Space**. Press **Enter** to review. Edit [installer/INSTALL.LST](https://github.com/EFI64-DOS/installer/blob/main/INSTALL.LST) or set `-DINSTALLER_MANIFEST=/path/to/profile` to customize development images. The installer-only ISO uses [packages.json](packages.json).
 6. Review the target, removed entries and final table. GPT installations update both tables and preserve the existing protective MBR or create one on blank media. MBR installations replace the boot code, active flags and sectors 1–48. Type the displayed confirmation, for example `install 0`, and press **Enter**. The installer verifies writes and commits the new partition table last. An interrupted install can leave the disk unusable.
 7. After completion, power off, detach the installer medium and boot the target in the same firmware mode. The QEMU examples use legacy BIOS. Use OVMF for both boots to install and boot GPT.
 

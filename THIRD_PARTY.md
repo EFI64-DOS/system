@@ -4,6 +4,7 @@ The project license covers original EFI64-DOS contributions. It does not replace
 
 | Component | Source and license | Use |
 | --- | --- | --- |
+| pdpmake | [EFI64-DOS port](https://github.com/EFI64-DOS/pdpmake), public domain make sources | Optional guest download. The upstream test suite is excluded. |
 | GNU nano | [nano port](https://github.com/EFI64-DOS/nano) and GNU nano 9.4, GPL-3.0-or-later | Optional guest download. No nano code or executable ships in installer-only media. Review runtime license compatibility before redistributing guest builds. |
 | Mbed TLS | [3.6.6](https://github.com/Mbed-TLS/mbedtls/tree/0bebf8b8c7f07abe3571ded48a11aa907a1ffb20) · [dual license](licenses/MbedTLS.txt) | Installer HTTPS uses the GPLv2 option and public ISRG Root X1 and X2 certificates extracted from the host CA bundle. |
 | lwIP | [lwip-tcpip/lwip at af676ca](https://github.com/lwip-tcpip/lwip/tree/af676ca4fc19cdd4f2950a0ec3c8c2828ee7ef75) · [BSD 3-Clause](licenses/lwIP.txt) | The kernel links the IPv4 core. The EFI64-DOS port supplies Ethernet, timing and configuration hooks in `lwip/`. |

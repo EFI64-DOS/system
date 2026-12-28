@@ -310,17 +310,82 @@ Drawing is immediate. The shell and your program share the display, so console o
 
 The boot disk includes SKETCH.EXE (`test/src/sketch.c`). Type `sketch.exe` and press a key to start. Move with **I** (up), **J** (left), **K** (down) and **L** (right). Paint with **1–7**, erase with **0**, save with **S** and quit with **Q**. Quitting discards unsaved changes. The program reads `SKETCH.DAT` from the current directory at startup. Use a directory without an unrelated file of that name.
 
+## Processes and pipes
+
+Include `<unistd.h>`, `<sys/wait.h>` and `<fcntl.h>`. Build programs against the
+updated SDK or TinyCC. The following example captures the output of HELLO.EXE.
+Press **Z** to let HELLO.EXE exit and flush its buffered output.
+
+```c
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main(void) {
+    int ends[2], status;
+    if (pipe(ends) < 0) return 1;
+    fflush(NULL);
+    pid_t child = fork();
+    if (child < 0) {
+        close(ends[0]);
+        close(ends[1]);
+        return 1;
+    }
+    if (!child) {
+        close(ends[0]);
+        if (dup2(ends[1], STDOUT_FILENO) < 0) _exit(126);
+        if (ends[1] != STDOUT_FILENO) close(ends[1]);
+        char *args[] = {"HELLO.EXE", "from-child", NULL};
+        execvp(args[0], args);
+        _exit(127);
+    }
+    close(ends[1]);
+    char buffer[256];
+    ssize_t n;
+    while ((n = read(ends[0], buffer, sizeof buffer)) > 0)
+        fwrite(buffer, 1, n, stdout);
+    close(ends[0]);
+    if (waitpid(child, &status, 0) < 0 || n < 0 || !WIFEXITED(status)) return 1;
+    return WEXITSTATUS(status);
+}
+```
+
+- `fork()` copies the image, stack, arguments, environment and allocated heap
+  into a new address space. Flush buffered output first. The child gets zero
+  and the parent gets the child PID. PID 1 represents the shell and adopts
+  orphans. Use `getpid()` and `getppid()` for current IDs.
+- `execve(path, argv, envp)` replaces the image and retains the PID.
+  A failed load returns −1 with the original image and descriptors intact.
+  Pass null-terminated vectors with up to 512 entries each. Strings and
+  pointer tables share a 64 KiB startup area. `execvp` inherits `environ`,
+  searches semicolon-separated DOS `PATH` entries and tries an omitted
+  `.EXE` suffix. Without PATH it checks the current directory and `C:\`.
+- `waitpid` accepts a positive child PID or −1 for any child. With
+  `WNOHANG` it returns zero while children are running. Scheduling is
+  cooperative, so use a short `usleep` between polls or a blocking wait.
+  Use `WIFEXITED` and `WEXITSTATUS` on the returned status. Normal exit
+  reports the low eight bits. `_exit` skips flushing inherited stdio.
+- Each process has 32 descriptor slots. `dup`, `dup2` and `fork` share file
+  offsets and status flags. Use `F_GETFL` and `F_SETFL` for `O_NONBLOCK`
+  and `O_APPEND`. `F_GETFD` and `F_SETFD` control per-slot `FD_CLOEXEC`.
+  Duplicating to a different slot clears that flag on the destination.
+- Pipes buffer 4096 bytes. Writes up to that size are atomic. Drain output
+  before waiting and close all unused ends. Reads return zero once buffered
+  data is consumed and all writers close. Nonblocking operations that would
+  block return −1 with `EAGAIN`. A write without readers fails with `EPIPE`.
+  The OS does not deliver SIGPIPE or support process groups.
+
 ## Runtime capabilities
 
 | Area | Current behavior |
 | --- | --- |
-| Console | `puts`, `putchar`, `printf` and `fprintf(stderr, ...)` write to the same display. Embedded NUL bytes are skipped. |
-| Descriptors | 0 is keyboard input, 1 and 2 are text output. A nonempty keyboard `read` returns one byte at a time. Seeking on the console fails with `ESPIPE`. |
+| Console | `puts`, `putchar`, `printf` and `fprintf(stderr, ...)` share the display by default. Console output skips embedded NULs. |
+| Descriptors | By default 0 is keyboard input and 1 and 2 are text output. All three can be redirected. A nonempty keyboard `read` returns one byte at a time. Seeking on the console fails with `ESPIPE`. |
 | Computation | Use ordinary C arithmetic, arrays, structs, string operations and memory buffers. The build links Newlib `libc` and `libm`. Individual library functions can still depend on missing platform services. |
 | Heap | `malloc`, `calloc`, `realloc` and `free` share a default 1 MiB arena with Newlib, including its stream buffers. Check for `NULL` and leave room for allocator overhead. |
 | Files | Newlib streams use the kernel file table. `stat`, `fstat` and `mkdir` are available. FAT ignores the permission mode passed to `mkdir`. `link` and `unlink` still report `ENOSYS`. |
 | Time | [Clock functions](#measure-elapsed-time) support elapsed time and delays. UTC is synthetic until a successful `ntp` query. `times` still reports `ENOSYS`. |
-| Processes | `getpid()` returns the placeholder 1. `fork`, `execve`, `wait` and `kill` report `ENOSYS`. The loader's internal `Spawn` callback has no public wrapper for ordinary C programs. |
+| Processes | [Fork, exec, wait and pipes](#processes-and-pipes) are available. Signals and `kill` remain unsupported. |
 | Other devices | The runtime offers no public mouse, USB, networking or threading API. |
 | Nonlocal jumps | Avoid `setjmp` and `longjmp`. The installed x86-64 assembly uses a different calling convention from native EFI64-DOS programs. |
 
@@ -351,7 +416,7 @@ target_link_options(GREET.EXE PRIVATE --stack 1048576)
 
 Clang compiles C to x64 COFF objects. The SDK's `bin/edos-tcc` statically links the runtime and writes an EDOS v1 image with `EDOS_FLAG_OS_API` and `EDOS_FLAG_SPLIT`. The kernel dispatches by magic and the [EDOS loader](https://github.com/EFI64-DOS/kernel/blob/main/src/edos.c) relocates the payload, zeroes BSS and calls `_start` on a private stack using the Microsoft x64 calling convention. The `newlib/newlib.patch` initializes the OS interface (`newlib/include/os_api.h`) and calls your `main`. The CMake target supplies the entry point and compiler flags. No `AppMain`, Windows SDK or DOS interrupt calls are required.
 
-Return 0 for success and a positive value for an error. The shell interprets −1 as “Bad command or file name”. Returning from `main` and calling `exit(status)` run registered `atexit` handlers and flush streams. Calling `_exit(status)` skips those steps. Both paths release the runtime heap and return control to the shell.
+Return 0 for success and a positive value for an error. The shell interprets −1 as “Bad command or file name”. Returning from `main` and calling `exit(status)` run registered `atexit` handlers and flush streams. Calling `_exit(status)` skips those steps. Both paths release the process heap and descriptors. The parent can collect the exit status.
 
 EDOS and compatible PE32+ programs execute at CPL 3 with a private page table, stack, heap and argument copy. Newlib issues SYSCALL. A user page fault returns status 142 to the caller. The filesystem, console and framebuffer remain shared and scheduling is cooperative. Use trusted programs in a disposable VM.
 
