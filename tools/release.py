@@ -20,7 +20,7 @@ inputs = {
     "openssl": "",
     "installer": "include library LICENSE",
     "lwip": "src COPYING",
-    "newlib": "newlib/libc/stdio COPYING.NEWLIB",
+    "newlib": "newlib/libc/stdio newlib/libc/locale/setlocale.h newlib/libc/stdlib/local.h COPYING.NEWLIB",
     "tinycc": "include COPYING",
     "zlib": "LICENSE",
 }
