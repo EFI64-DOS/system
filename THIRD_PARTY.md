@@ -4,7 +4,7 @@ The project license covers original EFI64-DOS contributions. It does not replace
 
 | Component | Source and license | Use |
 | --- | --- | --- |
-| BusyBox | [Pinned source](https://github.com/mirror/busybox/tree/371fe9f71d445d18be28c82a2a6d82115c8af19d) · GPL-2.0-only | Hush, echo, cat, true, false and supporting routines in the multicall executables under `/bin`. See `busybox/LICENSE`, `busybox/hush.patch` and `busybox/upstream/` in the release source bundle. |
+| BusyBox | [Pinned source](https://github.com/mirror/busybox/tree/371fe9f71d445d18be28c82a2a6d82115c8af19d) · GPL-2.0-only | Hush, file utilities, clear, echo, cat, true, false and supporting routines in the multicall executables under `/bin`. See `busybox/LICENSE`, `busybox/hush.patch` and `busybox/upstream/` in the release source bundle. |
 | pdpmake | [EFI64-DOS port](https://github.com/EFI64-DOS/pdpmake), public domain make sources | Optional guest download. The upstream test suite is excluded. |
 | GNU nano | [nano port](https://github.com/EFI64-DOS/nano) and GNU nano 9.4, GPL-3.0-or-later | Optional guest download. No nano code or executable ships in installer-only media. Review runtime license compatibility before redistributing guest builds. |
 | Mbed TLS | [3.6.6](https://github.com/Mbed-TLS/mbedtls/tree/0bebf8b8c7f07abe3571ded48a11aa907a1ffb20) · [dual license](licenses/MbedTLS.txt) | Installer HTTPS uses the GPLv2 option and public ISRG Root X1 and X2 certificates extracted from the host CA bundle. |

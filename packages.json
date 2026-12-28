@@ -3,7 +3,7 @@
     "! BusyBox",
     "?+ /AUTOEXEC.BAT",
     "+ /classpath.jar",
-    "! /TCC.EXE",
+    "! /bin/TCC.EXE",
     "! /curses.h",
     "! /libpdcurses.a",
     "- /DEMO.C"

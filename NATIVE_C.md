@@ -305,6 +305,39 @@ Drawing is immediate. The shell and your program share the display, so console o
 
 The boot disk includes SKETCH.EXE (`test/src/sketch.c`). Type `sketch.exe` and press a key to start. Move with **I** (up), **J** (left), **K** (down) and **L** (right). Paint with **1–7**, erase with **0**, save with **S** and quit with **Q**. Quitting discards unsaved changes. The program reads `SKETCH.DAT` from the current directory at startup. Use a directory without an unrelated file of that name.
 
+## Terminal signals
+
+Rebuild native programs with the matching runtime. Ctrl-C, Ctrl-\\ and
+Ctrl-Z deliver `SIGINT`, `SIGQUIT` and `SIGTSTP` in Ring 3. Use `signal`
+or a zero-initialized `struct sigaction` with `sa_handler`. Nonzero
+signal masks and flags are unsupported. A caught signal can interrupt
+a read, pipe operation or sleep with `errno == EINTR`. Handlers also run
+during CPU loops. Prefer a flag of type `volatile sig_atomic_t` and do
+cleanup in normal code.
+
+```c
+#include <signal.h>
+#include <stdio.h>
+
+static volatile sig_atomic_t stop;
+static void interrupt(int sig) { stop = 1; }
+
+int main(void) {
+    if (signal(SIGINT, interrupt) == SIG_ERR) return 1;
+    while (!stop) { }
+    puts("Interrupted");
+    return 0;
+}
+```
+
+`SIG_IGN` ignores the corresponding shortcut. Default SIGINT and SIGQUIT
+end the foreground command. Default SIGTSTP pauses it in place until
+Ctrl-Q. There is no background job table. Ctrl-D sends EOF to cooked
+console reads. For direct key handling, include `<efi64dos.h>` and use
+`edos_tty_raw(1)`, then restore with `edos_tty_raw(0)`. PDCurses `raw()`
+and polling `kbd_poll_event` enable raw input. The shell has its own
+line editor. These terminal facilities do not provide interprocess `kill`.
+
 ## Processes and pipes
 
 Include `<unistd.h>`, `<sys/wait.h>` and `<fcntl.h>`. Build programs against the
@@ -378,9 +411,9 @@ int main(void) {
 | Descriptors | By default 0 is keyboard input and 1 and 2 are text output. All three can be redirected. A nonempty keyboard `read` returns one byte at a time. Seeking on the console fails with `ESPIPE`. |
 | Computation | Use ordinary C arithmetic, arrays, structs, string operations and memory buffers. The build links Newlib `libc` and `libm`. Individual library functions can still depend on missing platform services. |
 | Heap | `malloc`, `calloc`, `realloc` and `free` share a default 1 MiB arena with Newlib, including its stream buffers. Check for `NULL` and leave room for allocator overhead. |
-| Files | Newlib streams use the kernel file table. `stat`, `fstat` and `mkdir` are available. FAT ignores the permission mode passed to `mkdir`. `link` and `unlink` still report `ENOSYS`. |
+| Files | Newlib streams use the kernel file table. `stat`, `fstat` and `mkdir` are available. FAT ignores the permission mode passed to `mkdir`. `unlink`, `rmdir` and `rename` operate on mounted volumes. `link` reports `ENOSYS`. |
 | Time | [Clock functions](#measure-elapsed-time) support elapsed time and delays. UTC is synthetic until a successful `ntp` query. `times` still reports `ENOSYS`. |
-| Processes | [Fork, exec, wait and pipes](#processes-and-pipes) are available. Signals and `kill` remain unsupported. |
+| Processes | [Fork, exec, wait and pipes](#processes-and-pipes) are available. [Terminal signals](#terminal-signals) are supported. `kill` remains unsupported. |
 | Other devices | The runtime offers no public mouse, USB, networking or threading API. |
 | Nonlocal jumps | Avoid `setjmp` and `longjmp`. The installed x86-64 assembly uses a different calling convention from native EFI64-DOS programs. |
 

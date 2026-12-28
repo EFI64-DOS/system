@@ -10,12 +10,12 @@ components = "avian boot busybox curses efs emu2 installer kernel legacy lwip ne
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
     "avian": "src classpath include LICENSE.txt",
-    "busybox": "shell/hush.c shell/match.c shell/match.h coreutils/echo.c coreutils/true.c coreutils/false.c libbb/bb_cat.c libbb/process_escape_sequence.c LICENSE",
+    "busybox": "shell/hush.c shell/match.c shell/match.h coreutils/cp.c coreutils/mv.c coreutils/libcoreutils/cp_mv_stat.c coreutils/libcoreutils/coreutils.h coreutils/rm.c coreutils/mkdir.c coreutils/rmdir.c coreutils/touch.c console-tools/clear.c coreutils/echo.c coreutils/true.c coreutils/false.c libbb/bb_cat.c libbb/process_escape_sequence.c LICENSE",
     "curses": "common pdcurses *.h README.md",
     "emu2": "src LICENSE README.md",
     "installer": "include library LICENSE",
     "lwip": "src COPYING",
-    "newlib": "newlib/libc/posix/fnmatch.c newlib/libc/posix/collate.h newlib/libc/stdio newlib/libc/ctype/local.h newlib/libc/locale/setlocale.h newlib/libc/string/local.h newlib/libc/stdlib/local.h newlib/libc/string/memcpy.c newlib/libc/string/memset.c COPYING.NEWLIB",
+    "newlib": "newlib/libc/posix/regcomp.c newlib/libc/posix/regexec.c newlib/libc/posix/regfree.c newlib/libc/posix/regerror.c newlib/libc/posix/engine.c newlib/libc/posix/utils.h newlib/libc/posix/regex2.h newlib/libc/posix/cclass.h newlib/libc/posix/cname.h newlib/libc/posix/fnmatch.c newlib/libc/posix/collate.h newlib/libc/stdio newlib/libc/ctype/local.h newlib/libc/locale/setlocale.h newlib/libc/string/local.h newlib/libc/stdlib/local.h newlib/libc/string/memcpy.c newlib/libc/string/memset.c COPYING.NEWLIB",
     "tinycc": "include COPYING",
     "zlib": "LICENSE",
 }

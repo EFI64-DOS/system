@@ -1,3 +1,11 @@
+# Clang targeting Windows uses the GNU driver here. Without explicit
+# depfiles Ninja can reuse objects built against older kernel structures.
+foreach(lang C CXX ASM)
+    if(CMAKE_${lang}_COMPILER_ID MATCHES "Clang")
+        set(CMAKE_DEPFILE_FLAGS_${lang} "-MD -MT <DEP_TARGET> -MF <DEP_FILE>")
+    endif()
+endforeach()
+
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 14)
 

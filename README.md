@@ -163,7 +163,9 @@ The firmware loaders pass the EFS volume identifier to the kernel. On the dual-f
 
 Setup lists BusyBox as one required component. Run `busybox --list` to see every installed applet in `/bin`. The kernel requires `C:/bin/sh.exe` on the boot volume. It panics if the shell is missing. Upgrade the kernel and shell together. Setup creates `/bin`, `/tmp`, `/usr/bin` and `/usr/include` on EFS. The CD has the same layout with read-only storage.
 
-After startup, BusyBox hush runs in Ring 3. Use `help` to see available built-ins, `sh -c "echo hello"` to run a command, and `sh script` to run a file. The port includes selected applets and supports pipes and redirection. Use forward slashes because hush treats backslashes as escapes. Use `dos program.com` to start a DOS application. Job control and Linux signals are unavailable.
+After startup, BusyBox hush runs in Ring 3. Use `help` to see available built-ins, `sh -c "echo hello"` to run a command, and `sh script` to run a file. The port includes selected applets and supports pipes and redirection. Use forward slashes because hush treats backslashes as escapes. Use `dos program.com` to start a DOS application. Press Ctrl-C to interrupt a foreground command, Ctrl-D for EOF or Ctrl-Z to pause and Ctrl-Q to resume. See [terminal handlers](NATIVE_C.md#terminal-signals).
+
+Setup installs TinyCC, downloaded apps and all BusyBox commands in `/bin`. The new commands are `cp`, `mv`, `rm`, `mkdir`, `rmdir`, `touch`, `grep`, `find` and `clear`. See the [command guide](https://github.com/EFI64-DOS/busybox#readme) for supported options.
 
 Try these commands on a disposable writable disk image.
 

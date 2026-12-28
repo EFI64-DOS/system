@@ -32,17 +32,17 @@ def generate(catalog, output):
     require(profile.count("! BusyBox") == 1, "BusyBox must be required")
     # The image builder adds the group automatically for offline profiles too.
     profile.remove("! BusyBox")
-    for tool in ("TCC.EXE", "curses.h", "libpdcurses.a"):
+    for tool in ("bin/TCC.EXE", "curses.h", "libpdcurses.a"):
         require("! /" + tool in profile, f"rerunning Setup requires {tool}")
     rows = []
     for target, recipe in catalog["downloads"].items():
         require(re.fullmatch(r"[A-Z0-9_-]{1,51}\.EXE", target), target)
-        profile.append("@ /" + target)
+        profile.append("@ /bin/" + target)
         defines = recipe["defines"]
         require(len(defines) <= 4 and all(re.fullmatch(r"\w+(=\w+)?", d) for d in defines), target)
         options = ", ".join([json.dumps("-D" + d) for d in defines] + ["NULL"])
         require(type(recipe["curses"]) is bool, target)
-        rows.append('    {"/%s", %d, {%s}, {' % (target, recipe["curses"], options))
+        rows.append('    {"/bin/%s", %d, {%s}, {' % (target, recipe["curses"], options))
         require(1 <= len(recipe["sources"]) <= 2, target)
         files = set()
         for src in recipe["sources"]:
