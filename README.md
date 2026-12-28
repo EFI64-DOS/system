@@ -165,6 +165,26 @@ Setup lists BusyBox as one required component. Run `busybox --list` to see every
 
 After startup, BusyBox hush runs in Ring 3. Use `help` to see available built-ins, `sh -c "echo hello"` to run a command, and `sh script` to run a file. The port includes selected applets and supports pipes and redirection. Use forward slashes because hush treats backslashes as escapes. Use `dos program.com` to start a DOS application. Press Ctrl-C to interrupt a foreground command, Ctrl-D for EOF or Ctrl-Z to suspend the foreground job.
 
+### Devices and mounted drives
+
+C: remains `/`. Use `ls /mnt` to see other mounted drives. For example,
+`/mnt/D/EFI` and `D:/EFI` access the same directory. Lowercase letters
+also work. These aliases include read-only CD volumes. A drive can be
+the EFI system partition, so check `df` before modifying files.
+
+```sh
+tty
+free -h
+df -h
+du -sh /bin
+echo hello > /dev/tty2
+```
+
+`tty` identifies standard input. `free` shows the kernel's managed heap,
+`df` reports volume capacity and `du` totals file allocations. See
+[device files](NATIVE_C.md#device-files) for terminal access, null,
+zero and the hardware random devices. In QEMU use `-cpu max` for RDRAND.
+
 ### Jobs and virtual terminals
 
 Try `sleep 60 &` and `jobs -l`, then `fg %1`. Press Ctrl-Z to return to

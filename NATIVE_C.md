@@ -344,6 +344,35 @@ group within the same terminal. Background console reads normally cause
 SIGTTIN. SIGSTOP and SIGKILL cannot be caught. Rebuild applications with
 the updated runtime for these interfaces.
 
+## Device files
+
+Use `open`, `read`, `write`, `close` or Newlib streams with these paths.
+They are character devices. Seeking fails with `ESPIPE`. The kernel
+reserves `/dev` and `/mnt` as virtual directories on C:.
+
+| Path | Behavior |
+| --- | --- |
+| `/dev/null` | Reads return EOF. Writes are discarded. |
+| `/dev/zero` | Reads fill the buffer with zeroes. Writes are discarded. |
+| `/dev/random`, `/dev/urandom` | Both read RDRAND output in chunks of up to 4096 bytes. Writes are discarded. |
+| `/dev/tty` | Opens the calling process's terminal even with redirected standard input. |
+| `/dev/tty1` through `/dev/tty12` | Write to a specific terminal without switching keyboard focus. Reading another session's input fails with `EIO`. |
+
+Random reads return `ENODEV` without RDRAND and `EIO` if the hardware
+fails repeated attempts before producing any bytes. Handle short reads.
+There is no separate entropy pool or blocking policy. Use `-cpu max` in
+QEMU to exercise these devices.
+
+`isatty(fd)`, `ttyname(fd)` and `ttyname_r(fd, buf, size)` identify
+terminal descriptors including duplicates. Allow 11 bytes for the
+longest terminal path including its terminator. Rebuild with the new
+runtime to use these functions with the device nodes.
+
+Mounted volumes after C: are available by drive letter under `/mnt`.
+For example, `fopen("/mnt/D/FILE.TXT","rb")` opens the same file as
+`fopen("D:/FILE.TXT","rb")`. Both forms inherit the volume's existing
+permissions and filename rules. C: has no alias under `/mnt`.
+
 ## Process files
 
 The kernel mounts a read-only process view at `/proc` on C: for native
