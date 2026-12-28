@@ -11,13 +11,14 @@ include(cmake/Dependencies.cmake)
 
 # Each component is a sibling checkout with its own build directory.
 get_filename_component(EFI64DOS_WORKSPACE "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
-foreach(component shared boot newlib musl-libc curses kernel openssl installer net lwip emu2 zlib tinycc)
+foreach(component shared boot newlib musl-libc curses kernel installer net lwip emu2 zlib tinycc)
     add_subdirectory("${EFI64DOS_WORKSPACE}/${component}" "${component}")
 endforeach()
 
 # Only switch linker after defining the firmware and kernel targets.
 set(EFI64DOS_EDOS_LINKER "${CMAKE_BINARY_DIR}/tinycc/edos-tcc")
 include(cmake/EdosLink.cmake)
+add_subdirectory("${EFI64DOS_WORKSPACE}/openssl" openssl)
 add_subdirectory("${EFI64DOS_WORKSPACE}/Nuklear" Nuklear)
 add_subdirectory("${EFI64DOS_WORKSPACE}/jamvm" jamvm)
 add_subdirectory("${EFI64DOS_WORKSPACE}/gui" gui)

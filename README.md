@@ -2,8 +2,6 @@
 
 EFI64-DOS is an experimental x86-64 operating system with UEFI and BIOS loaders, the BusyBox hush shell, an internal x86 emulator and a userland JamVM runtime with GNU Classpath.
 
-> **Distribution notice** — The current kernel build statically links OpenSSL. See the [licensing review](THIRD_PARTY.md#before-a-binary-release) before distributing binaries.
-
 ## Clone the workspace
 
 The [EFI64-DOS organization](https://github.com/EFI64-DOS) maintains each component in a separate repository. [EFI64-DOS/system](https://github.com/EFI64-DOS/system) contains the combined build and documentation. CMake looks for the other repositories alongside `system/` by directory name.
@@ -43,7 +41,7 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 | [Nuklear](https://github.com/EFI64-DOS/Nuklear) | Native widgets for AWT and Swing |
 | [runit](https://github.com/EFI64-DOS/runit) | PID 1, service supervisor and boot scripts |
 | [musl-libc](https://github.com/EFI64-DOS/musl-libc) | Static C runtime for EDOS programs and init |
-| [openssl](https://github.com/EFI64-DOS/openssl) | OpenSSL kernel port for installer HTTPS and account hashing |
+| [openssl](https://github.com/EFI64-DOS/openssl) | Ring 3 HTTPS services for OpenSSL and Mbed TLS |
 | [shadow](https://github.com/EFI64-DOS/shadow) | Shadow account parsers, PAM support and account utilities |
 | [jamvm](https://github.com/EFI64-DOS/jamvm) | Java interpreter, GNU Classpath build and AWT peers for GUI.EXE |
 | [zlib](https://github.com/EFI64-DOS/zlib) | Compression routines linked into the kernel |
@@ -58,7 +56,7 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 
 ## Source license
 
-Copyright © 2026 EFI64-DOS contributors. Original EFI64-DOS code is licensed under the [GNU General Public License, version 2 only](LICENSE) (SPDX `GPL-2.0-only`), without warranty. Third-party material retains its own terms. See [THIRD_PARTY.md](THIRD_PARTY.md), including the separate license for the console glyphs.
+Copyright © 2026 EFI64-DOS contributors. Except where separately marked, original EFI64-DOS code is licensed under the [GNU General Public License, version 2 only](LICENSE) (SPDX `GPL-2.0-only`), without warranty. Third-party material retains its own terms. See [THIRD_PARTY.md](THIRD_PARTY.md), including the separate license for the console glyphs.
 
 ## Build
 
@@ -314,7 +312,7 @@ qemu-system-x86_64 -m 512 -boot order=d -cdrom cmake-build-debug/efi64dos.iso \
 2. Use **J/K** to select a physical disk by number, capacity, model and serial. Press **Enter**. The running system disk is protected.
 3. On a blank disk the installer chooses **GPT for UEFI** or **MBR for BIOS/CSM**. Check the format shown in the planner. Whole-disk replacement with **W** is disabled on existing GPT disks. Use **N/P** to page through GPT slots. For a partial install, select a partition you can erase with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare slot. Allow 48 MiB or more with Java and the bundled applications. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
 4. To prepare another layout, **D** removes the selected slot from the plan. **C** creates an installation region in an empty slot using the largest aligned gap. Enter its size in MiB, then press **I**. Changes stay in memory until installation. **Q** discards the plan.
-5. Select files with **J/K** and toggle optional entries with **Space**. Press **Enter** to review. Edit [installer/INSTALL.LST](https://github.com/EFI64-DOS/installer/blob/main/INSTALL.LST) or set `-DINSTALLER_MANIFEST=/path/to/profile` to customize development images. The installer-only ISO uses [packages.json](packages.json).
+5. Select files with **J/K** and toggle optional entries with **Space**. OpenSSL is selected by default. Clear it to install Mbed TLS instead. Setup uses the chosen provider for downloads now and on subsequent runs. Press **Enter** to review. Edit [installer/INSTALL.LST](https://github.com/EFI64-DOS/installer/blob/main/INSTALL.LST) or set `-DINSTALLER_MANIFEST=/path/to/profile` to customize development images. The installer-only ISO uses [packages.json](packages.json).
 6. Review the target, removed entries and final table. GPT installations update both tables and preserve the existing protective MBR or create one on blank media. MBR installations replace the boot code, active flags and sectors 1–48. Type the displayed confirmation, for example `install 0`, and press **Enter**. The installer verifies writes and commits the new partition table last. An interrupted install can leave the disk unusable.
 7. After completion, power off, detach the installer medium and boot the target in the same firmware mode. The QEMU examples use legacy BIOS. Use OVMF for both boots to install and boot GPT.
 

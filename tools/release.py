@@ -18,6 +18,7 @@ inputs = {
     "curses": "common pdcurses *.h README.md",
     "emu2": "src LICENSE README.md",
     "openssl": "",
+    "installer": "include library LICENSE",
     "lwip": "src COPYING",
     "newlib": "newlib/libc/stdio COPYING.NEWLIB",
     "tinycc": "include COPYING",
@@ -90,7 +91,8 @@ def main():
     docs.extend([src / "jamvm/upstream/COPYING", src / "jamvm/classpath-upstream/LICENSE",
                  src / "jamvm/classpath-upstream/COPYING", src / "Nuklear/upstream/LICENSE",
                  src / "shadow/upstream/COPYING", src / "runit/upstream/COPYING",
-                 src / "musl-libc/upstream/COPYRIGHT", src / "openssl/upstream/LICENSE.txt"])
+                 src / "musl-libc/upstream/COPYRIGHT", src / "openssl/upstream/LICENSE.txt",
+                 src / "openssl/LICENSE.service", src / "installer/upstream/LICENSE"])
     notices = b"\n\n".join(p.name.encode() + b"\n" + p.read_bytes() for p in docs)
     files = {"NOTICES.TXT": notices, "SOURCE.TGZ": (out / "SOURCE.TGZ").read_bytes()}
     (out / name).write_bytes(build_iso(volume, RESERVED, files))

@@ -2,6 +2,7 @@
   "media": [
     "! BusyBox",
     "! runit",
+    "+ /bin/OPENSSL.EXE",
     "+ /bin/JAVA.EXE",
     "+ /classpath.jar",
     "! /bin/DMESG.EXE",
