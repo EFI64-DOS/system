@@ -32,7 +32,7 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 | [shared](https://github.com/EFI64-DOS/shared) | Boot handoff, menu parser and serial I/O |
 | [efs](https://github.com/EFI64-DOS/efs) | EFS1 kernel driver, boot reader, image tool and read/write FUSE wrapper |
 | [kernel](https://github.com/EFI64-DOS/kernel) | Native kernel, console, filesystems, shell and directory bridge |
-| [net](https://github.com/EFI64-DOS/net) | Polled Intel and Realtek Ethernet drivers, kernel HAL and shell diagnostics |
+| [net](https://github.com/EFI64-DOS/net) | Polled Intel, Realtek and NVIDIA nForce Ethernet drivers, kernel HAL and shell diagnostics |
 | [lwip](https://github.com/EFI64-DOS/lwip) | IPv4 stack, DHCP, DNS, TCP and UDP kernel support |
 | [installer](https://github.com/EFI64-DOS/installer) | Kernel installer, partition planner and customizable file manifest |
 | [emu2](https://github.com/EFI64-DOS/emu2) | DOS emulator, JIT and compatibility headers |
@@ -102,7 +102,7 @@ done
 
 ### Ethernet
 
-Run `net` to open supported Intel and Realtek adapters and see link state and counters.
+Run `net` to open supported Intel, Realtek and NVIDIA nForce adapters and see link state and counters.
 Use `net off` to release them. Run `net test` only on an isolated two-adapter network.
 See [the Ethernet README](https://github.com/EFI64-DOS/net#shell) for the QEMU hub
 setup and kernel raw frame API.
@@ -215,17 +215,17 @@ qemu-system-x86_64 -m 512 -boot order=d -cdrom cmake-build-debug/efi64dos.iso \
 
 1. Choose **Install EFI64-DOS** from the menu or enter `install` at the shell. The installer is built into the kernel and remains available with bundled apps disabled.
 2. Use **J/K** to select a physical disk by number, capacity, model and serial. Press **Enter**. The running system disk is protected.
-3. On a blank disk the installer chooses **GPT for UEFI** or **MBR for BIOS/CSM**. Check the format shown in the planner. Press **W** to replace the whole disk layout. For a partial install, select a primary partition with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare primary slot. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
+3. On a blank disk the installer chooses **GPT for UEFI** or **MBR for BIOS/CSM**. Check the format shown in the planner. Whole-disk replacement with **W** is disabled on existing GPT disks. Use **N/P** to page through GPT slots. For a partial install, select a partition you can erase with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare slot. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
 4. To prepare another layout, **D** removes the selected slot from the plan. **C** creates an installation region in an empty slot using the largest aligned gap. Enter its size in MiB, then press **I**. Changes stay in memory until installation. **Q** discards the plan.
 5. Select files with **J/K** and toggle optional entries with **Space**. Press **Enter** to review. Edit [installer/INSTALL.LST](https://github.com/EFI64-DOS/installer/blob/main/INSTALL.LST) or set `-DINSTALLER_MANIFEST=/path/to/profile` to change the choices when building media.
-6. Review the target, removed entries and final table. GPT installations write both partition tables and a protective MBR. MBR installations replace the boot code, active flags and sectors 1–48. Type the displayed confirmation, for example `install 0`, and press **Enter**. The installer verifies writes and commits the new partition table last. An interrupted install can leave the disk unusable.
+6. Review the target, removed entries and final table. GPT installations update both tables and preserve the existing protective MBR or create one on blank media. MBR installations replace the boot code, active flags and sectors 1–48. Type the displayed confirmation, for example `install 0`, and press **Enter**. The installer verifies writes and commits the new partition table last. An interrupted install can leave the disk unusable.
 7. After completion, power off, detach the installer medium and boot the target in the same firmware mode. The QEMU examples use legacy BIOS. Use OVMF for both boots to install and boot GPT.
 
 ```sh
 qemu-system-x86_64 -m 512 -drive format=raw,if=ide,file=installed.img
 ```
 
-The installer supports 512-byte-sector IDE and AHCI disks within the kernel's addressing limits. It creates GPT on blank UEFI targets and supports primary MBR partitions. It refuses existing GPT tables, extended partitions, overlapping layouts and ambiguous ESP/EFS combinations. It uses the generated system media's 16 MiB ESP and `C:\INSTALL.LST`, whose first line is the kernel path. Extra personal files on EFS are excluded. After writing starts, restart before using the target.
+The installer supports 512-byte-sector IDE and AHCI disks within the kernel's addressing limits. It creates GPT on blank UEFI targets and supports primary MBR partitions. It can [edit existing GPT disks](https://github.com/EFI64-DOS/installer#existing-gpt-disks) with matching standard 128-entry tables. It refuses hybrid MBRs, extended partitions and overlapping layouts. It uses the generated system media's 16 MiB ESP and `C:\INSTALL.LST`, whose first line is the kernel path. Extra personal files on EFS are excluded. After writing starts, restart before using the target.
 
 ### Boot from ISO or CD-ROM
 
