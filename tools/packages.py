@@ -34,17 +34,22 @@ def generate(catalog, output):
     profile.remove("! BusyBox")
     require(profile.count("! runit") == 1, "runit must be required")
     profile.remove("! runit")
-    for tool in ("bin/TCC.EXE", "usr/include/curses.h", "usr/lib64/libpdcurses.a"):
+    for tool in ("etc/ssl/certs/ca-certificates.crt", "bin/TCC.EXE", "usr/include/curses.h", "usr/lib64/libpdcurses.a"):
         require("! /" + tool in profile, f"rerunning Setup requires {tool}")
     rows = []
     for target, recipe in catalog["downloads"].items():
         require(re.fullmatch(r"[A-Z0-9_-]{1,51}\.EXE", target), target)
-        profile.append("@ /bin/" + target)
+        directory = recipe.get("directory", "/bin")
+        require(directory in ("/bin", "/usr/bin"), target)
+        path = directory + "/" + target
+        profile.append("@ " + path)
+        freestanding = recipe.get("freestanding", False)
+        require(type(freestanding) is bool and not (freestanding and recipe["curses"]), target)
         defines = recipe["defines"]
         require(len(defines) <= 4 and all(re.fullmatch(r"\w+(=\w+)?", d) for d in defines), target)
         options = ", ".join([json.dumps("-D" + d) for d in defines] + ["NULL"])
         require(type(recipe["curses"]) is bool, target)
-        rows.append('    {"/bin/%s", %d, {%s}, {' % (target, recipe["curses"], options))
+        rows.append('    {"%s", %d, %d, {%s}, {' % (path, recipe["curses"], freestanding, options))
         require(1 <= len(recipe["sources"]) <= 2, target)
         files = set()
         for src in recipe["sources"]:

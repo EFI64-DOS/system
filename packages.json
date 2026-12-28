@@ -18,6 +18,9 @@
     "+ /bin/TASKMGR.EXE",
     "?+ /usr/share/Chicago95.icn",
     "! /bin/TCC.EXE",
+    "! /etc/ssl/certs/ca-certificates.crt",
+    "! /usr/include/dlfcn.h",
+    "! /usr/include/edos.h",
     "! /usr/include/edos_tls.h",
     "! /usr/include/edos_syscall.h",
     "! /usr/include/efi64dos.h",
@@ -29,13 +32,32 @@
     "- /DEMO.C"
   ],
   "downloads": {
+    "WGET.EXE": {
+      "directory": "/usr/bin",
+      "freestanding": true,
+      "curses": false,
+      "defines": [],
+      "sources": [
+        {
+          "repo": "EFI64-DOS/wget",
+          "revision": "502a4b553cb306e26c9d88b5eddaeff1698c5248",
+          "sha256": "cc1c928fe870d617044573ab981e266529571bdc0c743403bad8e686036c849a",
+          "files": [
+            "src/wget.c",
+            "src/port.h",
+            "src/http.h",
+            "src/url.h"
+          ]
+        }
+      ]
+    },
     "MAKE.EXE": {
       "curses": false,
       "defines": [],
       "sources": [
         {
           "repo": "EFI64-DOS/pdpmake",
-          "revision": "886dd4cbdb44f79b68939bedaf0aec5685940619",
+          "revision": "7f8256bae64de61a9d71ed104d3dc4acc0c2569e",
           "sha256": "c1f3664c142f63b9ca6c1c380d619efec411469c1e84beb0bebcd4d454b42283",
           "files": [
             "check.c",
@@ -58,7 +80,7 @@
       "sources": [
         {
           "repo": "EFI64-DOS/test",
-          "revision": "900570230a3730cb21254d667ef33b6842d5a435",
+          "revision": "7222517d8a9a5fe97a9438da02a9d74d48f3f8af",
           "sha256": "ea7b6b66632ff6b94745f3a6af37ec49714b316c4ab2a1424a02e784fd02d37a",
           "files": [
             "src/hello.c"
@@ -72,8 +94,8 @@
       "sources": [
         {
           "repo": "EFI64-DOS/test",
-          "revision": "900570230a3730cb21254d667ef33b6842d5a435",
-          "sha256": "174dce8452f8f5522f9af273b6dabdf090e781da600a57a5787186a3be47df3f",
+          "revision": "7222517d8a9a5fe97a9438da02a9d74d48f3f8af",
+          "sha256": "7f303e0069af81c215066e83fc6bc1b79500d79aa63b3aad654e4c00d4bc7f92",
           "files": [
             "src/sketch.c"
           ]
@@ -86,7 +108,7 @@
       "sources": [
         {
           "repo": "EFI64-DOS/test",
-          "revision": "900570230a3730cb21254d667ef33b6842d5a435",
+          "revision": "7222517d8a9a5fe97a9438da02a9d74d48f3f8af",
           "sha256": "1da87e9d5d616fdd6556659d4820242d151909b782b1051a07db0a977c1259eb",
           "files": [
             "src/curses.c"
@@ -103,8 +125,8 @@
       "sources": [
         {
           "repo": "EFI64-DOS/nano",
-          "revision": "e022ce4be0d8d657b80d31b4d2c22474b92d99f1",
-          "sha256": "f18fe3082d30f708fc5b4275d9f8319a5fcab26e3c96c53209e8b081fb5e361d",
+          "revision": "498ef6448e84f5899d47fe759ff9e12b06d4111a",
+          "sha256": "dbc8aaac99a0206e66cbbd6188062b351403fc341b697c54930b8f174bb1adea",
           "files": [
             "include/config.h",
             "include/dirent.h",
@@ -141,7 +163,7 @@
       "sources": [
         {
           "repo": "EFI64-DOS/doom",
-          "revision": "689289d12a892de14fc3884934ed8acbc5130f5e",
+          "revision": "f2ffcdc8dfecc7c2808e0d87c2b5923a74a6d7f8",
           "sha256": "8d7a95bb7a32e0bb0c630b3e2d1f4208993debb0e7d2f28f7cf7e3c798a4d814",
           "files": [
             "src/doomgeneric_efi64dos.c"
@@ -339,8 +361,8 @@
       "sources": [
         {
           "repo": "EFI64-DOS/quake",
-          "revision": "5f76d5cc0e5a4153426292fa3a7b54b2aa5c8e5a",
-          "sha256": "3cee58990e572678f7e100c84e0c18526b8f31b45f0dae63ddc9542c7343d01c",
+          "revision": "b552f31caf73d5e515491167f348275442fe82cf",
+          "sha256": "293929cd104a2759a735722b08750a10dcb24e501b3e9923c38d729318f618ee",
           "files": [
             "src/quakegeneric_efi64dos.c"
           ]

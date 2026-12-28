@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+// SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-or-later
 #include "session.h"
 int main(int argc,char **argv) {
     OsAccount a={0};

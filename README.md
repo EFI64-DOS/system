@@ -16,7 +16,13 @@ for repo in system boot runit musl-libc openssl busybox gui legacy shared efs ke
     git clone "https://github.com/EFI64-DOS/$repo.git" "$repo" || break
   fi
 done
+if [ ! -d ca-certificates ]; then
+  git clone https://github.com/ebe-forks/ca-certificates.git ca-certificates &&
+    git -C ca-certificates checkout --detach 34b8e19e541b8af4076616b2e170c7a70cdaded0
+fi
 ```
+
+Install Homebrew `ca-certificates` or pass `-DTLS_ROOTS=/path/to/public.pem` at configure time. Use a current public Mozilla bundle without local additions. The build uses the Debian converter from the checkout above and accepts only certificates present in the configured public bundle. It adds newer roots absent from the Debian snapshot. Run `cmake --build cmake-build-debug --target tls-roots` to regenerate `ca-certificates.crt`.
 
 Run the remaining commands from `efi64dos-workspace/`. In CLion, open `system/CMakeLists.txt` for the combined build. The workspace directory itself does not need a Git repository.
 
@@ -47,6 +53,7 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 | [zlib](https://github.com/EFI64-DOS/zlib) | Compression routines linked into the kernel |
 | [newlib](https://github.com/EFI64-DOS/newlib) | Kernel build dependency. Deprecated for applications. Use [musl libc](https://github.com/EFI64-DOS/musl-libc). |
 | [curses](https://github.com/EFI64-DOS/curses) | PDCursesMod library and EFI64-DOS terminal backend |
+| [wget](https://github.com/EFI64-DOS/wget) | Optional GNU Wget HTTPS subset compiled by Setup in the guest |
 | [nano](https://github.com/EFI64-DOS/nano) | GNU nano editor port |
 | [doom](https://github.com/EFI64-DOS/doom) | DoomGeneric port and platform adapter |
 | [tinycc](https://github.com/EFI64-DOS/tinycc) | EDOS v1 C compiler for macOS and EFI64-DOS, bundled as `TCC.EXE` with `DEMO.C` |
@@ -56,7 +63,7 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 
 ## Source license
 
-Copyright © 2026 EFI64-DOS contributors. Except where separately marked, original EFI64-DOS code is licensed under the [GNU General Public License, version 2 only](LICENSE) (SPDX `GPL-2.0-only`), without warranty. Third-party material retains its own terms. See [THIRD_PARTY.md](THIRD_PARTY.md), including the separate license for the console glyphs.
+Copyright © 2026 EFI64-DOS contributors. Original EFI64-DOS code is available under [GPL-2.0-only OR GPL-3.0-or-later](LICENSE), at your option. Original [SDK code](SDK-LICENSE.md) uses the [MIT License](LICENSE.MIT). Third-party material retains its own terms. See [THIRD_PARTY.md](THIRD_PARTY.md), including the separate license for the console glyphs.
 
 ## Build
 
@@ -175,6 +182,10 @@ The kernel mounts a fresh RAM-only filesystem at `/tmp` (`C:/tmp`) on every boot
 After startup, BusyBox hush runs in Ring 3. Use `help` to see available built-ins, `sh -c "echo hello"` to run a command, and `sh script` to run a file. The port includes selected applets and supports pipes and redirection. Use forward slashes because hush treats backslashes as escapes. Use `dos program.com` to start a DOS application. Press Ctrl-C to interrupt a foreground command, Ctrl-D for EOF or Ctrl-Z to suspend the foreground job.
 
 Run `wget -O /tmp/page.html https://example.com/` to save a page. Native C programs can use the [SDK TLS and HTTPS calls](NATIVE_C.md#download-over-https) with the installed provider.
+
+The required BusyBox applet is available as `/bin/wget.exe`. For the optional [GNU Wget HTTPS subset](https://github.com/EFI64-DOS/wget), select `/usr/bin/WGET.EXE` with **Space** during installation or run `setup` later. Setup fetches the pinned source, verifies it and builds the program with TinyCC. New shells search `/usr/bin` first. Check `wget --version` or try `wget --spider https://example.com/`. This port handles one URL on port 443 and up to 8 MiB including response headers.
+
+Both providers read `/etc/ssl/certs/ca-certificates.crt` on every request. To update trust, replace it as root with the generated PEM output, owned by root with mode `0644`. A missing or untrusted store prevents HTTPS downloads.
 
 ### Graphical desktop
 
@@ -334,9 +345,9 @@ qemu-system-x86_64 -m 512 -vga std -boot order=d \
   -cdrom cmake-build-debug/efi64dos.iso
 ```
 
-For UEFI, add `-bios /path/to/OVMF.fd`. For physical media, burn `efi64dos.iso` as a disc image. Use the existing `efi64dos.img` for USB drives. Both CD boot entries share a FAT16 boot menu and an adjacent EFS kernel region in the El Torito image ([`boot/blcfg.plist`](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist)). The shell sees the read-only outer ISO9660 filesystem. The kernel supports IDE ATAPI and SATA AHCI optical drives.
+For UEFI, add `-bios /path/to/OVMF.fd`. For physical media, burn `efi64dos.iso` as a disc image. Use the existing `efi64dos.img` for USB drives. Both CD boot entries share a FAT16 boot menu and an adjacent EFS kernel region in the El Torito image ([`boot/blcfg.plist`](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist)). The kernel supports IDE ATAPI and SATA AHCI optical drives.
 
-On CD boot the kernel mounts the El Torito EFS region read-only as `C:`. It mounts the outer ISO9660 filesystem after all disk volumes. Attach only one EFI64-DOS CD at a time. The CD runs the same runit scripts from read-only EFS.
+For Ventoy, copy the ISO file to its data partition and choose normal boot. The BIOS and UEFI loaders preserve the El Torito FAT and EFS regions before firmware disk services end. This uses up to 32 MiB of RAM. The kernel mounts the preserved EFS region read-only as `C:`, and Setup reads the bootloader from the same snapshot. The outer ISO9660 filesystem is available separately when the kernel can access a physical or emulated optical drive. Attach only one EFI64-DOS CD at a time. The CD runs the same runit scripts from read-only EFS.
 
 ### Startup with runit
 

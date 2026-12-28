@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 @PACKAGE_INIT@
 
 set_and_check(EFI64DOS_EDOS_LINKER "${PACKAGE_PREFIX_DIR}/bin/edos-tcc")

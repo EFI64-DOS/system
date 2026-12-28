@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Userland only. Use the installed copy to locate a relocated SDK automatically.
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR x86_64)

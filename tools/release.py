@@ -6,7 +6,7 @@ import sys
 import tarfile
 
 workspace = Path(__file__).resolve().parents[2]
-components = "Nuklear shadow jamvm boot busybox curses efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl runit qemu shared system tinycc zlib".split()
+components = "ca-certificates Nuklear shadow jamvm boot busybox curses efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl runit qemu shared system tinycc zlib".split()
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
     "Nuklear": "nuklear.h LICENSE",
@@ -43,7 +43,8 @@ def stage(src):
         if git(repo, "status", "--porcelain"):
             raise SystemExit(f"Commit changes in {name} before packaging")
         revision = git(repo, "rev-parse", "HEAD").decode().strip()
-        versions.append(f"EFI64-DOS/{name} {revision}")
+        org = "ebe-forks" if name == "ca-certificates" else "EFI64-DOS"
+        versions.append(f"{org}/{name} {revision}")
         export(repo, dest, revision)
         if name not in inputs:
             continue
@@ -102,8 +103,11 @@ def main():
     volume = raw[(BIOS + (RESERVED + 3) // 4) * BLOCK:]
     if build_iso(volume, RESERVED, {}) != raw:
         raise SystemExit("Unexpected installer layout")
-    docs = [system / "THIRD_PARTY.md", system / "LICENSE", *sorted((system / "licenses").glob("*.txt"))]
-    docs.extend([src / "jamvm/upstream/COPYING", src / "jamvm/classpath-upstream/LICENSE",
+    docs = [system / "THIRD_PARTY.md", system / "LICENSE", system / "LICENSE.GPL-2.0",
+            system / "LICENSE.GPL-3.0", system / "SDK-LICENSE.md", system / "LICENSE.MIT",
+            *sorted((system / "licenses").glob("*.txt"))]
+    docs.extend([src / "ca-certificates/debian/copyright",
+                 src / "jamvm/upstream/COPYING", src / "jamvm/classpath-upstream/LICENSE",
                  src / "jamvm/classpath-upstream/COPYING", src / "Nuklear/upstream/LICENSE",
                  src / "shadow/upstream/COPYING", src / "runit/upstream/COPYING",
                  src / "musl-libc/upstream/COPYRIGHT", src / "openssl/upstream/LICENSE.txt",

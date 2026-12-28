@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Clang targeting Windows uses the GNU driver here. Without explicit
 # depfiles Ninja can reuse objects built against older kernel structures.
 foreach(lang C CXX ASM)

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 # Populate only missing trees. Stage outside the destination so a failed
 # fetch or patch never leaves an apparently usable dependency.
 function(prepare_source name repo revision marker)

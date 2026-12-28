@@ -1,5 +1,7 @@
 # Writing native C programs for EFI64-DOS
 
+Original SDK code uses the [MIT License](LICENSE.MIT). Keep the copyright and permission notice with distributed copies or substantial portions of that code, including statically linked runtime code. See [SDK licensing](SDK-LICENSE.md) for third-party components.
+
 To try C directly at the EFI64-DOS prompt on a writable disk, run `tcc demo.c -o demo.exe` followed by `demo.exe test`. The [TinyCC port](https://github.com/EFI64-DOS/tinycc) produces EDOS v1 executables with statically linked musl with math, and EFI64-DOS startup and syscalls. The compiler embeds the headers and archives. Run `tcc -c unit.c -o unit.o`, `tcc -ar libunit.a unit.o`, then `tcc main.c libunit.a -o app.exe` to link a library. Place each archive after the code that needs it. The SDK CMake workflow also emits EDOS v1 by default.
 
 Use `int main(void)` for interactive programs and `int main(int argc, char **argv)` for commands that accept arguments. Native programs can [poll keyboard events](#poll-key-presses-and-releases), print text, allocate memory, [download over HTTPS](#download-over-https), [measure time](#measure-elapsed-time), [work with FAT and EFS files](#read-and-write-fat-and-efs-files) and [draw on the framebuffer](#draw-on-the-framebuffer).
@@ -706,3 +708,60 @@ Rebuild the kernel, TinyCC, SDK and apps together. The loader rejects older EDOS
 Fresh EFS installations link `/include`, `/lib` and `/lib64` to their counterparts under `/usr`. The relative targets stay inside the volume when mounted with FUSE. Use `lstat` and `readlink` to inspect the links.
 
 Guest TinyCC includes the standard C headers and runtime internally. It also searches `/usr/local/include` and `/usr/include` for additional headers. Setup installs the OS headers including `edos_tls.h` and `curses.h` in `/usr/include` and the 64-bit archives in `/usr/lib64`. After explicit `-L` paths, TinyCC searches `/usr/local/lib64`, `/usr/local/lib`, `/usr/lib64` and `/usr/lib`. For example, run `tcc hello.c -lpdcurses -o /tmp/hello.exe` to link a curses program.
+
+### Native shared libraries
+
+The SDK and guest TinyCC support EDOS shared libraries on x86-64. A native
+`.so` uses the EDOS header and Microsoft x64 calling convention. Linux ELF
+libraries and Windows DLLs require different loaders.
+
+For example, put `int twice(int x) { return 2*x; }` in `twice.c`. Build
+it on a writable EFI64-DOS system with `tcc -shared twice.c -o /usr/lib64/libtwice.so`.
+An executable can declare `extern int twice(int);` and link with
+`tcc main.c -ltwice -o /tmp/demo.exe`. The kernel resolves the import
+before entering the executable. To load it on demand, compile the following
+program without `-ltwice`.
+
+```c
+#include <dlfcn.h>
+#include <stdio.h>
+
+int main(void) {
+    void *lib = dlopen("libtwice.so", RTLD_NOW | RTLD_LOCAL);
+    if (!lib) { puts(dlerror()); return 1; }
+    int (*twice)(int) = dlsym(lib, "twice");
+    if (!twice) { puts(dlerror()); dlclose(lib); return 1; }
+    printf("%d\n", twice(21));
+    return dlclose(lib) != 0;
+}
+```
+
+Out-of-tree CMake projects can use ordinary shared targets after
+`find_package(efi64dos CONFIG REQUIRED)`.
+
+```cmake
+add_library(twice SHARED twice.c)
+target_link_libraries(twice PRIVATE EFI64DOS::runtime)
+add_executable(DEMO.EXE main.c)
+target_link_libraries(DEMO.EXE PRIVATE twice EFI64DOS::runtime)
+```
+
+Install the generated `libtwice.so` in `/usr/lib64` and the executable in
+`/usr/bin`. The kernel resolves bare names and declared dependencies under
+`C:/usr/lib64`. Pass a full path to `dlopen` for other locations. Each
+library exports its public definitions. Mark private helpers `static`.
+Use `-rdynamic` to include exports from the main image for `dlopen(NULL,...)`.
+The executable includes the musl startup and syscall adapter. Shared code
+must link its own dependencies explicitly and cannot rely on symbols from
+the main executable to satisfy import relocations.
+
+Each address space supports 24 libraries in a 160 MiB virtual region.
+Binding is eager even with `RTLD_LAZY`. Circular dependencies, automatic
+constructors, thread-local storage and `RTLD_NEXT` are unsupported.
+`RTLD_GLOBAL` makes symbols visible to `dlsym(RTLD_DEFAULT,...)`.
+`RTLD_NOLOAD` only acquires an already loaded module. `RTLD_NODELETE`
+keeps a module resident. Each successful open requires a matching close.
+Startup dependencies remain resident for the lifetime of the executable.
+Stop using all library pointers before the last close. Identical relocated
+code can share read-only executable frames. Mutable data is private to each
+process and follows normal fork copy-on-write rules.
