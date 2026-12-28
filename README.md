@@ -102,7 +102,14 @@ done
 
 ### Ethernet
 
-Run `net` to open supported Intel, Realtek and NVIDIA nForce adapters and see link state and counters.
+EFI64-DOS starts DHCP on the first supported Ethernet adapter (`net0`) before
+`AUTOEXEC.BAT`. It prints the IPv4 address, subnet mask, gateway and DNS server
+when the lease is ready. If no server responds within two seconds, startup
+continues and DHCP retries while the shell waits for input. An offered address
+can take several more seconds to pass conflict detection. With no supported
+adapter, the system boots offline.
+
+Run `net` to see link state and counters for Intel, Realtek and NVIDIA nForce adapters.
 Use `net off` to release them. Run `net test` only on an isolated two-adapter network.
 See [the Ethernet README](https://github.com/EFI64-DOS/net#shell) for the QEMU hub
 setup and kernel raw frame API.
@@ -115,7 +122,7 @@ With a supported NIC and DHCP service, one command sets the clock.
 ntp pool.ntp.org
 ```
 
-The guest acquires a lease on `net0`, checks for address conflicts, resolves
+The guest reuses the boot lease or requests one on `net0`, checks for address conflicts, resolves
 the hostname through the DHCP-provided DNS server and requests a UTC sample
 over UDP port 123. Expect several seconds on the first run. A numeric server
 address also works. The command leaves the clock unchanged on failure.
