@@ -6,7 +6,7 @@ import sys
 import tarfile
 
 workspace = Path(__file__).resolve().parents[2]
-components = "ca-certificates Nuklear shadow jamvm boot gnu curses efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl runit qemu shared system tinycc zlib".split()
+components = "ca-certificates Nuklear shadow jamvm boot gnu curses drivers efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl runit qemu shared system tinycc zlib".split()
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
     "gawk": "support missing_d posix COPYING",
@@ -142,7 +142,8 @@ def main():
     docs = [system / "THIRD_PARTY.md", system / "LICENSE", system / "LICENSE.GPL-2.0",
             system / "LICENSE.GPL-3.0", system / "SDK-LICENSE.md", system / "LICENSE.MIT",
             *sorted((system / "licenses").glob("*.txt"))]
-    docs.extend([*(src / "gnu" / name / "upstream/COPYING"
+    docs.extend([src / "drivers/LICENSE", src / "drivers/LICENSE.MIT",
+                 *(src / "gnu" / name / "upstream/COPYING"
                    for name in ("bash", "coreutils", "gawk", "grep", "sed", "paxutils", "tar")),
                  src / "gnu/wget/COPYING",
                  *sorted((src / "gnu/gnulib/upstream/doc").glob("COPYING*")),

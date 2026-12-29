@@ -6,12 +6,12 @@ EFI64-DOS is an experimental x86-64 operating system with UEFI and BIOS loaders,
 
 The [EFI64-DOS organization](https://github.com/EFI64-DOS) maintains each component in a separate repository. [EFI64-DOS/system](https://github.com/EFI64-DOS/system) contains the combined build and documentation. CMake looks for the other repositories alongside `system/` by directory name.
 
-Run these commands from the directory where you want to create the workspace. If you already cloned some components, the loop skips those directories.
+Run these commands from the directory where you want to create the workspace. The loop skips existing directories.
 
 ```sh
 mkdir -p efi64dos-workspace
 cd efi64dos-workspace
-for repo in system boot runit musl-libc openssl gnu gui legacy shared efs kernel installer net lwip emu2 jamvm Nuklear shadow zlib newlib curses qemu test doom quake tinycc; do
+for repo in system boot runit musl-libc openssl gnu gui legacy shared efs kernel drivers installer net lwip emu2 jamvm Nuklear shadow zlib newlib curses qemu test doom quake tinycc; do
   if [ ! -d "$repo" ]; then
     git clone "https://github.com/EFI64-DOS/$repo.git" "$repo" || break
   fi
@@ -35,12 +35,13 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 | [system](https://github.com/EFI64-DOS/system) | Combined CMake build, utility programs, toolchains, SDK packaging and documentation |
 | [boot](https://github.com/EFI64-DOS/boot) | UEFI loader, boot menu configuration and default startup script |
 | [legacy](https://github.com/EFI64-DOS/legacy) | BIOS and Multiboot loaders, disk and CD image targets |
-| [shared](https://github.com/EFI64-DOS/shared) | Boot handoff, menu parser and serial I/O |
+| [shared](https://github.com/EFI64-DOS/shared) | Boot handoff and menu parser |
 | [efs](https://github.com/EFI64-DOS/efs) | EFS1 kernel driver, boot reader, image tool and read/write FUSE wrapper |
 | [kernel](https://github.com/EFI64-DOS/kernel) | Native kernel, console, filesystems and startup commands |
 | [gui](https://github.com/EFI64-DOS/gui) | Graphical desktop, Explorer, applets and optional Chicago95 icons |
 | [gnu](https://github.com/EFI64-DOS/gnu) | Bash, Coreutils, Gnulib, Awk, grep, sed, Wget, nano and the optional GCC toolchain |
-| [net](https://github.com/EFI64-DOS/net) | Polled Intel, Realtek and NVIDIA nForce Ethernet drivers, kernel HAL and shell diagnostics |
+| [drivers](https://github.com/EFI64-DOS/drivers) | Storage, Ethernet, PS/2 input, framebuffer console, serial and SDK HAL |
+| [net](https://github.com/EFI64-DOS/net) | Ethernet API and shell diagnostics |
 | [lwip](https://github.com/EFI64-DOS/lwip) | IPv4 stack, DHCP, DNS, TCP and UDP kernel support |
 | [installer](https://github.com/EFI64-DOS/installer) | Kernel installer, partition planner and customizable file manifest |
 | [emu2](https://github.com/EFI64-DOS/emu2) | DOS emulator, JIT and compatibility headers |
@@ -369,7 +370,35 @@ qemu-system-x86_64 -m 512 -boot order=d -cdrom cmake-build-debug/efi64dos.iso \
 qemu-system-x86_64 -m 512 -drive format=raw,if=ide,file=installed.img
 ```
 
-The installer supports 512-byte-sector IDE and AHCI disks within the kernel's addressing limits. It creates GPT on blank UEFI targets and supports primary MBR partitions. It can [edit existing GPT disks](https://github.com/EFI64-DOS/installer#existing-gpt-disks) with matching standard 128-entry tables. It refuses hybrid MBRs, extended partitions and overlapping layouts. It uses the generated system media's 16 MiB ESP and `C:\INSTALL.LST`, whose first line is the kernel path. Extra personal files on EFS are excluded. After writing starts, restart before using the target.
+The installer supports 512-byte-sector IDE, AHCI and VirtIO-SCSI disks within the kernel's addressing limits. It creates GPT on blank UEFI targets and supports primary MBR partitions. It can [edit existing GPT disks](https://github.com/EFI64-DOS/installer#existing-gpt-disks) with matching standard 128-entry tables. It refuses hybrid MBRs, extended partitions and overlapping layouts. It uses the generated system media's 16 MiB ESP and `C:\INSTALL.LST`, whose first line is the kernel path. Extra personal files on EFS are excluded. After writing starts, restart before using the target.
+
+### FireWire storage
+
+The [native OHCI-1394 driver](https://github.com/EFI64-DOS/drivers#experimental-firewire-storage)
+is enabled by default. Connect SBP-2 drives before boot. The driver shares
+the SCSI disk interface with VirtIO-SCSI. Physical FireWire hardware remains
+unverified. Use disposable media for evaluation. Hotplug is unsupported.
+For existing build directories, set `-DEFI64DOS_FIREWIRE=ON` if cached off.
+
+### VirtIO-SCSI in QEMU
+
+Attach the disk and CD-ROM to a VirtIO-SCSI PCI controller. This example
+boots a disposable snapshot of the development disk and mounts the ISO
+as a separate read-only volume. Disk writes disappear when QEMU exits.
+
+```sh
+cmake --build cmake-build-debug --target bootdisk installer-iso -j4
+qemu-system-x86_64 -m 512 -device virtio-scsi-pci,id=scsi,disable-legacy=on \
+  -drive if=none,id=os,format=raw,snapshot=on,file=cmake-build-debug/efi64dos.img \
+  -device scsi-hd,bus=scsi.0,drive=os,scsi-id=3,lun=0,bootindex=1 \
+  -drive if=none,id=cd,media=cdrom,readonly=on,format=raw,file=cmake-build-debug/EFI64DOS-Installer.iso \
+  -device scsi-cd,bus=scsi.0,drive=cd,scsi-id=6,lun=0,bootindex=2
+```
+
+Use `virtio-scsi-pci` with `scsi-hd` for a writable disk. The separate
+`virtio-blk-pci` device uses a different protocol. For installation, use a
+blank writable image, remove `snapshot=on` and give the CD the first boot
+index. Check the selected disk in Setup before confirming.
 
 ### Boot from ISO or CD-ROM
 
@@ -381,7 +410,7 @@ qemu-system-x86_64 -m 512 -vga std -boot order=d \
   -cdrom cmake-build-debug/efi64dos.iso
 ```
 
-For UEFI, add `-bios /path/to/OVMF.fd`. For physical media, burn `efi64dos.iso` as a disc image. Use the existing `efi64dos.img` for USB drives. Both CD boot entries share a FAT16 boot menu and an adjacent EFS kernel region in the El Torito image ([`boot/blcfg.plist`](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist)). The kernel supports IDE ATAPI and SATA AHCI optical drives.
+For UEFI, add `-bios /path/to/OVMF.fd`. For physical media, burn `efi64dos.iso` as a disc image. Use the existing `efi64dos.img` for USB drives. Both CD boot entries share a FAT16 boot menu and an adjacent EFS kernel region in the El Torito image ([`boot/blcfg.plist`](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist)). The kernel supports IDE ATAPI, SATA AHCI and VirtIO-SCSI optical drives.
 
 For Ventoy, copy the ISO file to its data partition and choose normal boot. The BIOS and UEFI loaders preserve the El Torito FAT and EFS regions before firmware disk services end. This uses up to 32 MiB of RAM. The kernel mounts the preserved EFS region read-only as `C:`, and Setup reads the bootloader from the same snapshot. The outer ISO9660 filesystem is available separately when the kernel can access a physical or emulated optical drive. Attach only one EFI64-DOS CD at a time. The CD runs the same runit scripts from read-only EFS.
 
