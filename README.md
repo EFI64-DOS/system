@@ -411,6 +411,14 @@ Use `device_del mouse`, `device_del kbd` and then `device_del hub` to
 remove them. New FAT and EFS volumes appear under `/mnt`. QEMU's
 `usb-hub` is full speed. A standalone `usb-ehci` supports high-speed root
 devices only. For standalone USB 1.1 use `-device pci-ohci,id=usb,num-ports=4`.
+
+For the [UEFI boot menu](https://github.com/EFI64-DOS/boot#ohci-keyboard-input),
+connect a boot-protocol keyboard directly to an OHCI root port before
+power-on. If firmware leaves the controller unclaimed, the loader can
+read arrow keys, Enter and numeric shortcuts without PS/2. In QEMU, add
+`-device usb-kbd,bus=usb.0,port=1` to the standalone OHCI configuration.
+The kernel takes over USB input after selection and supports external hubs.
+
 For EHCI with an OHCI companion, use these two devices and attach the
 hub to `bus=usb.0` as above.
 
