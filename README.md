@@ -393,11 +393,25 @@ qemu-system-x86_64 -m 512 -device qemu-xhci,id=usb \
 For persistent installation, use a blank writable image as the disk,
 remove `snapshot=on` and swap the boot indices. Detach the ISO after
 Setup finishes. The [USB drivers](https://github.com/EFI64-DOS/drivers#usb-mass-storage)
-support directly connected Bulk-Only Transport devices present at boot.
-Keep mounted drives attached. To test boot-protocol keyboard and mouse
-input, add `-device usb-kbd,bus=usb.0,port=3 -device usb-mouse,bus=usb.0,port=4`.
-EHCI requires high-speed devices. Use xHCI for low/full-speed HID.
-USB hubs, hotplug and UAS are unsupported.
+support hot-plugging USB hubs, boot-protocol keyboards, relative mice and
+Bulk-Only Transport disks. Close files before disconnecting a disk. Leave
+the boot disk connected. UAS is unsupported.
+
+With `-monitor stdio` on the xHCI command above, attach a hub and input
+devices after boot using these monitor commands.
+
+```text
+device_add usb-hub,id=hub,bus=usb.0,port=3,ports=4
+device_add usb-kbd,id=kbd,bus=usb.0,port=3.1
+device_add usb-mouse,id=mouse,bus=usb.0,port=3.2
+info usb
+```
+
+Use `device_del mouse`, `device_del kbd` and then `device_del hub` to
+remove them. New FAT and EFS volumes appear under `/mnt`. QEMU's
+`usb-hub` is full speed. A standalone `usb-ehci` supports high-speed root
+devices only. For the ICH9 EHCI and UHCI companion layout, see the
+[hot-plug test](https://github.com/EFI64-DOS/drivers/blob/main/tests/usb_hotplug.py).
 
 ### FireWire storage
 
