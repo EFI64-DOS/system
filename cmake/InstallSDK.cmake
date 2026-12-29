@@ -13,4 +13,4 @@ install(FILES LICENSE.GPL-2.0 LICENSE.GPL-3.0 DESTINATION share/doc/efi64dos)
 install(DIRECTORY licenses/ DESTINATION share/doc/efi64dos/licenses)
 install(PROGRAMS "${EFI64DOS_EDOS_LINKER}" "${EFI64DOS_WORKSPACE}/gnu/gcc/edos-gcc" DESTINATION bin)
 install(FILES "${EFI64DOS_WORKSPACE}/shared/include/edos.h"
-    "${EFI64DOS_WORKSPACE}/kernel/include/console_glyphs.h" DESTINATION include)
+    "${EFI64DOS_WORKSPACE}/kernel/common/include/console_glyphs.h" DESTINATION include)

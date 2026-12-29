@@ -696,7 +696,7 @@ target_link_options(GREET.EXE PRIVATE --stack 1048576)
 
 ## Startup and exit
 
-Clang compiles C to x64 COFF objects. The SDK's `bin/edos-tcc` statically links the runtime and writes an EDOS v1 image with `EDOS_FLAG_OS_API` and `EDOS_FLAG_SPLIT`. The kernel dispatches by magic and the [EDOS loader](https://github.com/EFI64-DOS/kernel/blob/main/src/edos.c) relocates the payload, zeroes BSS and calls `_start` on a private stack using the Microsoft x64 calling convention. The startup code in `musl-libc/runtime` initializes the OS interface (`musl-libc/port/os_api.h`) and calls your `main`. The CMake target supplies the entry point and compiler flags. No `AppMain`, Windows SDK or DOS interrupt calls are required.
+Clang compiles C to x64 COFF objects. The SDK's `bin/edos-tcc` statically links the runtime and writes an EDOS v1 image with `EDOS_FLAG_OS_API` and `EDOS_FLAG_SPLIT`. The kernel dispatches by magic and the [EDOS loader](https://github.com/EFI64-DOS/kernel/blob/main/common/fs/edos.c) relocates the payload, zeroes BSS and calls `_start` on a private stack using the Microsoft x64 calling convention. The startup code in `musl-libc/runtime` initializes the OS interface (`musl-libc/port/os_api.h`) and calls your `main`. The CMake target supplies the entry point and compiler flags. No `AppMain`, Windows SDK or DOS interrupt calls are required.
 
 Return 0 for success and a positive value for an error. Use `echo $?` to inspect the previous command’s exit status. Returning from `main` and calling `exit(status)` run registered `atexit` handlers and flush streams. Calling `_exit(status)` skips those steps. Both paths release the process heap and descriptors. The parent can collect the exit status.
 

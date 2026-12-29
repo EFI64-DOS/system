@@ -410,7 +410,16 @@ info usb
 Use `device_del mouse`, `device_del kbd` and then `device_del hub` to
 remove them. New FAT and EFS volumes appear under `/mnt`. QEMU's
 `usb-hub` is full speed. A standalone `usb-ehci` supports high-speed root
-devices only. For the ICH9 EHCI and UHCI companion layout, see the
+devices only. For standalone USB 1.1 use `-device pci-ohci,id=usb,num-ports=4`.
+For EHCI with an OHCI companion, use these two devices and attach the
+hub to `bus=usb.0` as above.
+
+```sh
+-device ich9-usb-ehci1,id=usb \
+-device pci-ohci,masterbus=usb.0,firstport=0,num-ports=6
+```
+
+For the ICH9 EHCI and UHCI companion layout, see the
 [hot-plug test](https://github.com/EFI64-DOS/drivers/blob/main/tests/usb_hotplug.py).
 
 ### FireWire storage
