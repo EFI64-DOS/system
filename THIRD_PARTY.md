@@ -4,6 +4,8 @@ The original EFI64-DOS code uses `GPL-2.0-only OR GPL-3.0-or-later`. The native 
 
 | Component | Source and license | Use |
 | --- | --- | --- |
+| Kenney Cursor Pack 1.1 | [Kenney](https://kenney.nl/assets/cursor-pack) · CC0 | Outlined pointers embedded in Explorer and graphical Setup from the GUI repository. |
+| e2fsprogs 1.47.2 | [Source](https://mirrors.edge.kernel.org/pub/linux/kernel/people/tytso/e2fsprogs/v1.47.2/e2fsprogs-1.47.2.tar.xz) · [Upstream notice](licenses/e2fsprogs.txt) | Setup links the GPLv2 offline resizer and LGPLv2 libext2fs into the kernel. See individual source notices and the installer/ext build adaptations. |
 | runit | [Gerrit Pape](https://github.com/g-pape/runit/tree/0735b3f0ffb1bca58e9aadf5016b6172c47e9c69) · BSD-3-Clause | PID 1 and service supervision. See runit/COPYING. |
 | musl | [Pinned mirror](https://github.com/kraj/musl/tree/77eea77896d23fe8fb8455c5057d349267974a4f) · MIT and individual notices | Static userland runtime, math, regex, allocator and init subset. See musl-libc/COPYRIGHT. |
 | Optional guest GCC | [Sources and build instructions](https://github.com/EFI64-DOS/gnu#gcc-inside-efi64-dos) · GCC GPL-3.0-or-later | Downloaded separately. [Binary package, notices and source revisions](https://github.com/EFI64-DOS/gnu/tree/packages/gcc-17). |

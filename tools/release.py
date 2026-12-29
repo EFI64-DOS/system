@@ -1,6 +1,8 @@
 """Build installer-only media from committed sources and local pinned Git objects."""
 from pathlib import Path
 import re
+import hashlib
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -122,6 +124,11 @@ def main():
     subprocess.run(["cmake", "-S", system, "-B", build, "-G", "Ninja",
                     f"-DCMAKE_TOOLCHAIN_FILE={system}/x86_64-efi-toolchain.cmake",
                     f"-DTLS_ROOTS={roots}", "-DBUILD_BUNDLED_APPS=OFF", "-DGUI_CHICAGO95=OFF", *options], check=True)
+    # CMake has verified the upstream resizer archive against its pinned hash.
+    ext = src / "installer/ext/e2fs.tar.xz"
+    shutil.copyfile(build / "installer/ext/e2fs.tar.xz", ext)
+    with (src / "SOURCES.txt").open("a") as manifest:
+        manifest.write(f"e2fsprogs-1.47.2.tar.xz sha256:{hashlib.sha256(ext.read_bytes()).hexdigest()}\n")
     with tarfile.open(out / "SOURCE.TGZ", "w:gz") as archive:
         # Avoid a per-file PAX header for host-specific fractional mtimes.
         def normalize(info):
@@ -142,7 +149,7 @@ def main():
     docs = [system / "THIRD_PARTY.md", system / "LICENSE", system / "LICENSE.GPL-2.0",
             system / "LICENSE.GPL-3.0", system / "SDK-LICENSE.md", system / "LICENSE.MIT",
             *sorted((system / "licenses").glob("*.txt"))]
-    docs.extend([src / "drivers/LICENSE", src / "drivers/LICENSE.MIT",
+    docs.extend([src / "gui/cursor-pack/License.txt", src / "drivers/LICENSE", src / "drivers/LICENSE.MIT",
                  *(src / "gnu" / name / "upstream/COPYING"
                    for name in ("bash", "coreutils", "gawk", "grep", "sed", "paxutils", "tar")),
                  src / "gnu/wget/COPYING",

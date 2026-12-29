@@ -360,6 +360,8 @@ qemu-system-x86_64 -m 512 -boot order=d -cdrom cmake-build-debug/efi64dos.iso \
 
 1. Choose **Install EFI64-DOS** or **Graphical Setup (experimental)** from the installation medium’s boot menu. Disk installation is available only through that menu. Graphical Setup offers **Express** for the default components or **Custom** for individual selection. Both require a target disk. The installed disk omits both entries and includes the Setup maintenance program even with bundled apps disabled.
 2. Use **J/K** to select a physical disk by number, capacity, model and serial. Press **Enter**. The running system disk is protected.
+   For Linux dual boot, back up the disk and check the unmounted filesystem with `e2fsck -f` from Linux recovery. Select ext2/3/4 and use **R** to set its new size. Use **C** on an unused slot for EFI64-DOS. **N** keeps GRUB first and adds EFI64-DOS to its menu. **Y** saves the existing loader and adds Linux to the EFI64-DOS menu. See [Setup limitations and recovery notes](https://github.com/EFI64-DOS/installer#installing-alongside-linux).
+
 3. On a blank disk the installer chooses **GPT for UEFI** or **MBR for BIOS/CSM**. Check the format shown in the planner. Whole-disk replacement with **W** is disabled on existing GPT disks. Use **N/P** to page through GPT slots. For a partial install, select a partition you can erase with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare slot. Allow 48 MiB or more with Java and the bundled applications. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
 4. To prepare another layout, **D** removes the selected slot from the plan. **C** creates an installation region in an empty slot using the largest aligned gap. Enter its size in MiB, then press **I**. Changes stay in memory until installation. **Q** discards the plan.
 5. Express skips file selection. In Custom or text mode, select files with **J/K** and toggle optional entries with **Space**. In Custom you can also drag the scrollbar and click components. OpenSSL is selected by default. Clear it to install Mbed TLS instead. Setup uses the chosen provider for downloads now and on subsequent runs. Press **Enter** to review. Edit [installer/INSTALL.LST](https://github.com/EFI64-DOS/installer/blob/main/INSTALL.LST) or set `-DINSTALLER_MANIFEST=/path/to/profile` to customize development images. The installer-only ISO uses [packages.json](packages.json).
@@ -370,7 +372,30 @@ qemu-system-x86_64 -m 512 -boot order=d -cdrom cmake-build-debug/efi64dos.iso \
 qemu-system-x86_64 -m 512 -drive format=raw,if=ide,file=installed.img
 ```
 
-The installer supports 512-byte-sector IDE, AHCI and VirtIO-SCSI disks within the kernel's addressing limits. It creates GPT on blank UEFI targets and supports primary MBR partitions. It can [edit existing GPT disks](https://github.com/EFI64-DOS/installer#existing-gpt-disks) with matching standard 128-entry tables. It refuses hybrid MBRs, extended partitions and overlapping layouts. It uses the generated system media's 16 MiB ESP and `C:\INSTALL.LST`, whose first line is the kernel path. Extra personal files on EFS are excluded. After writing starts, restart before using the target.
+The installer supports 512-byte-sector IDE, AHCI, VirtIO-SCSI and USB mass-storage disks within the kernel's addressing limits. It creates GPT on blank UEFI targets and supports primary MBR partitions. It can [edit existing GPT disks](https://github.com/EFI64-DOS/installer#existing-gpt-disks) with matching standard 128-entry tables. It refuses hybrid MBRs, extended partitions and overlapping layouts. It uses the generated system media's 16 MiB ESP and `C:\INSTALL.LST`, whose first line is the kernel path. Extra personal files on EFS are excluded. After writing starts, restart before using the target.
+
+### USB mass storage in QEMU
+
+Boot a disposable USB hard disk snapshot with a USB CD-ROM attached.
+Replace `qemu-xhci` with `usb-ehci` to use EHCI. Select the EFI64-DOS
+prompt and run `df` to inspect the mounted volumes. Writes to the disk
+snapshot disappear when QEMU exits.
+
+```sh
+cmake --build cmake-build-debug --target bootdisk installer-iso -j4
+qemu-system-x86_64 -m 512 -device qemu-xhci,id=usb \
+  -drive if=none,id=os,format=raw,snapshot=on,file=cmake-build-debug/efi64dos.img \
+  -device usb-storage,bus=usb.0,port=1,drive=os,bootindex=1 \
+  -drive if=none,id=cd,media=cdrom,readonly=on,format=raw,file=cmake-build-debug/EFI64DOS-Installer.iso \
+  -device usb-storage,bus=usb.0,port=2,drive=cd,bootindex=2
+```
+
+For persistent installation, use a blank writable image as the disk,
+remove `snapshot=on` and swap the boot indices. Detach the ISO after
+Setup finishes. The [USB drivers](https://github.com/EFI64-DOS/drivers#usb-mass-storage)
+support directly connected Bulk-Only Transport devices present at boot.
+Keep mounted drives attached. USB hubs, hotplug, UAS and USB input
+devices are unsupported.
 
 ### FireWire storage
 
@@ -410,7 +435,7 @@ qemu-system-x86_64 -m 512 -vga std -boot order=d \
   -cdrom cmake-build-debug/efi64dos.iso
 ```
 
-For UEFI, add `-bios /path/to/OVMF.fd`. For physical media, burn `efi64dos.iso` as a disc image. Use the existing `efi64dos.img` for USB drives. Both CD boot entries share a FAT16 boot menu and an adjacent EFS kernel region in the El Torito image ([`boot/blcfg.plist`](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist)). The kernel supports IDE ATAPI, SATA AHCI and VirtIO-SCSI optical drives.
+For UEFI, add `-bios /path/to/OVMF.fd`. For physical media, burn `efi64dos.iso` as a disc image. Use the existing `efi64dos.img` for USB drives. Both CD boot entries share a FAT16 boot menu and an adjacent EFS kernel region in the El Torito image ([`boot/blcfg.plist`](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist)). The kernel supports IDE ATAPI, SATA AHCI, VirtIO-SCSI and USB optical drives.
 
 For Ventoy, copy the ISO file to its data partition and choose normal boot. The BIOS and UEFI loaders preserve the El Torito FAT and EFS regions before firmware disk services end. This uses up to 32 MiB of RAM. The kernel mounts the preserved EFS region read-only as `C:`, and Setup reads the bootloader from the same snapshot. The outer ISO9660 filesystem is available separately when the kernel can access a physical or emulated optical drive. Attach only one EFI64-DOS CD at a time. The CD runs the same runit scripts from read-only EFS.
 
