@@ -34,7 +34,6 @@ inputs = {
     # The service is configured no-tests. Keep its build files and sources
     # but omit the large, unused EVP test-vector corpus from SOURCE.TGZ.
     "openssl": ":(exclude)test/recipes/30-test_evp_data",
-    "installer": "include library LICENSE",
     "lwip": "src COPYING",
     "newlib": "newlib/libc/stdio newlib/libc/locale/setlocale.h newlib/libc/stdlib/local.h COPYING.NEWLIB",
     "tinycc": "include COPYING",
@@ -106,7 +105,7 @@ def main():
     src, build = out / "src", out / "build"
     stage(src)
     system = src / "system"
-    # Ship the precise public trust data used by both filters. The host's
+    # Ship the precise public trust data used by the HTTPS helper. The host's
     # post-install bundle may also contain locally trusted private CAs.
     roots = src / "installer" / "cacert.pem"
     public = Path("/opt/homebrew/opt/ca-certificates/share/ca-certificates/cacert.pem")
@@ -159,7 +158,7 @@ def main():
                  src / "jamvm/classpath-upstream/COPYING", src / "Nuklear/upstream/LICENSE",
                  src / "shadow/upstream/COPYING", src / "runit/upstream/COPYING",
                  src / "musl-libc/upstream/COPYRIGHT", src / "openssl/upstream/LICENSE.txt",
-                 src / "openssl/LICENSE.service", src / "installer/upstream/LICENSE"])
+                 src / "openssl/LICENSE.service"])
     notices = b"\n\n".join(p.name.encode() + b"\n" + p.read_bytes() for p in docs)
     files = {"NOTICES.TXT": notices, "SOURCE.TGZ": (out / "SOURCE.TGZ").read_bytes()}
     (out / name).write_bytes(build_iso(volume, RESERVED, files))

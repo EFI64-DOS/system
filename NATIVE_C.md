@@ -313,9 +313,10 @@ framing. Use a static buffer or anonymous mmap for large replies. The
 default application malloc arena is 1 MiB. EMSGSIZE indicates a size limit,
 EBUSY indicates another transfer or Setup, and EACCES can indicate a rejected
 handshake or an untrusted service executable. One transfer runs at a time.
-Applications never link a TLS provider. A fresh Ring 3 process uses the
-service installed by Setup. When both executables are present, OpenSSL
-takes precedence. A failed handshake never retries with another provider.
+The SDK sends each request to a fresh Ring 3 OpenSSL helper through
+a private Unix-domain stream socket. Applications do not link OpenSSL.
+The service requires both libraries in `/usr/lib64` and aborts on
+certificate verification errors.
 
 ## Draw on the framebuffer
 

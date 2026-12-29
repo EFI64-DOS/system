@@ -40,7 +40,7 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 | [kernel](https://github.com/EFI64-DOS/kernel) | Native kernel, console, filesystems and startup commands |
 | [gui](https://github.com/EFI64-DOS/gui) | Graphical desktop, Explorer, applets and optional Chicago95 icons |
 | [gnu](https://github.com/EFI64-DOS/gnu) | Bash, Coreutils, Gnulib, Awk, grep, sed, Wget, nano and the optional GCC toolchain |
-| [drivers](https://github.com/EFI64-DOS/drivers) | Storage, Ethernet, PS/2 input, framebuffer console, serial and SDK HAL |
+| [drivers](https://github.com/EFI64-DOS/drivers) | Storage, Ethernet, PS/2 and USB HID input, framebuffer console, serial and SDK HAL |
 | [net](https://github.com/EFI64-DOS/net) | Ethernet API and shell diagnostics |
 | [lwip](https://github.com/EFI64-DOS/lwip) | IPv4 stack, DHCP, DNS, TCP and UDP kernel support |
 | [installer](https://github.com/EFI64-DOS/installer) | Kernel installer, partition planner and customizable file manifest |
@@ -48,7 +48,7 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 | [Nuklear](https://github.com/EFI64-DOS/Nuklear) | Native widgets for AWT and Swing |
 | [runit](https://github.com/EFI64-DOS/runit) | PID 1, service supervisor and boot scripts |
 | [musl-libc](https://github.com/EFI64-DOS/musl-libc) | Static C runtime for EDOS programs and init |
-| [openssl](https://github.com/EFI64-DOS/openssl) | Ring 3 HTTPS services for OpenSSL and Mbed TLS |
+| [openssl](https://github.com/EFI64-DOS/openssl) | Ring 3 OpenSSL HTTPS service |
 | [shadow](https://github.com/EFI64-DOS/shadow) | Shadow account parsers, PAM support and account utilities |
 | [jamvm](https://github.com/EFI64-DOS/jamvm) | Java interpreter, GNU Classpath build and AWT peers for GUI.EXE |
 | [zlib](https://github.com/EFI64-DOS/zlib) | Compression routines linked into the kernel |
@@ -188,11 +188,11 @@ The kernel mounts a fresh RAM-only filesystem at `/tmp` (`C:/tmp`) on every boot
 
 After startup, Bash runs in Ring 3. Use `help` to see available built-ins, `sh -c "echo hello"` to run a command, and `sh script` to run a file. The shell supports pipes and redirection. Use forward slashes because Bash treats backslashes as escapes. Use `dos program.com` to start a DOS application. Press Ctrl-C to interrupt a foreground command, Ctrl-D for EOF or Ctrl-Z to suspend the foreground job.
 
-Run `wget -O /tmp/page.html https://example.com/` to save a page. Native C programs can use the [SDK TLS and HTTPS calls](NATIVE_C.md#download-over-https) with the installed provider.
+Run `wget -O /tmp/page.html https://example.com/` to save a page. Native C programs can use the [SDK TLS and HTTPS calls](NATIVE_C.md#download-over-https) with the installed OpenSSL helper.
 
 Run `wget --spider https://example.com/` to check HTTPS. The bundled client handles one URL on port 443 and up to 8 MiB including response headers.
 
-Both providers read `/etc/ssl/certs/ca-certificates.crt` on every request. To update trust, replace it as root with the generated PEM output, owned by root with mode `0644`. A missing or untrusted store prevents HTTPS downloads.
+The OpenSSL helper reads `/etc/ssl/certs/ca-certificates.crt` on every request. To update trust, replace it as root with the generated PEM output, owned by root with mode `0644`. A missing or untrusted store prevents HTTPS downloads.
 
 ### Graphical desktop
 
@@ -364,7 +364,7 @@ qemu-system-x86_64 -m 512 -boot order=d -cdrom cmake-build-debug/efi64dos.iso \
 
 3. On a blank disk the installer chooses **GPT for UEFI** or **MBR for BIOS/CSM**. Check the format shown in the planner. Whole-disk replacement with **W** is disabled on existing GPT disks. Use **N/P** to page through GPT slots. For a partial install, select a partition you can erase with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare slot. Allow 48 MiB or more with Java and the bundled applications. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
 4. To prepare another layout, **D** removes the selected slot from the plan. **C** creates an installation region in an empty slot using the largest aligned gap. Enter its size in MiB, then press **I**. Changes stay in memory until installation. **Q** discards the plan.
-5. Express skips file selection. In Custom or text mode, select files with **J/K** and toggle optional entries with **Space**. In Custom you can also drag the scrollbar and click components. OpenSSL is selected by default. Clear it to install Mbed TLS instead. Setup uses the chosen provider for downloads now and on subsequent runs. Press **Enter** to review. Edit [installer/INSTALL.LST](https://github.com/EFI64-DOS/installer/blob/main/INSTALL.LST) or set `-DINSTALLER_MANIFEST=/path/to/profile` to customize development images. The installer-only ISO uses [packages.json](packages.json).
+5. Express skips file selection. In Custom or text mode, select files with **J/K** and toggle optional entries with **Space**. In Custom you can also drag the scrollbar and click components. OpenSSL and its two shared libraries are required for downloads and updates. Press **Enter** to review. Edit [installer/INSTALL.LST](https://github.com/EFI64-DOS/installer/blob/main/INSTALL.LST) or set `-DINSTALLER_MANIFEST=/path/to/profile` to customize development images. The installer-only ISO uses [packages.json](packages.json).
 6. Review the target, removed entries and final table. GPT installations update both tables and preserve the existing protective MBR or create one on blank media. MBR installations replace the boot code, active flags and sectors 1–48. Press **Enter** to review two warnings. Verify the disk and acknowledge the risk of data loss without warranty. Each dialog defaults to **No**. Click **Yes** or press **Y** then **Enter** in each to proceed. The installer verifies writes and commits the new partition table last. An interrupted install can leave the disk unusable.
 7. After completion, power off, detach the installer medium and boot the target in the same firmware mode. The QEMU examples use legacy BIOS. Use OVMF for both boots to install and boot GPT.
 
@@ -394,8 +394,10 @@ For persistent installation, use a blank writable image as the disk,
 remove `snapshot=on` and swap the boot indices. Detach the ISO after
 Setup finishes. The [USB drivers](https://github.com/EFI64-DOS/drivers#usb-mass-storage)
 support directly connected Bulk-Only Transport devices present at boot.
-Keep mounted drives attached. USB hubs, hotplug, UAS and USB input
-devices are unsupported.
+Keep mounted drives attached. To test boot-protocol keyboard and mouse
+input, add `-device usb-kbd,bus=usb.0,port=3 -device usb-mouse,bus=usb.0,port=4`.
+EHCI requires high-speed devices. Use xHCI for low/full-speed HID.
+USB hubs, hotplug and UAS are unsupported.
 
 ### FireWire storage
 
