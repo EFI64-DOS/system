@@ -190,7 +190,7 @@ After startup, Bash runs in Ring 3. Use `help` to see available built-ins, `sh -
 
 Run `wget -O /tmp/page.html https://example.com/` to save a page. Native C programs can use the [SDK TLS and HTTPS calls](NATIVE_C.md#download-over-https) with the installed OpenSSL helper.
 
-Run `wget --spider https://example.com/` to check HTTPS. The bundled client handles one URL on port 443 and up to 8 MiB including response headers.
+Run `wget --spider https://example.com/` to check HTTPS. The bundled client handles one HTTPS URL on port 443. Wget requests up to 7 MiB at a time. Downloads larger than the 8 MiB exchange limit require a server that supports byte ranges and returns a stable strong ETag. Save large archives on a writable disk with enough free space. The default `/tmp` holds only 16 MiB.
 
 The OpenSSL helper reads `/etc/ssl/certs/ca-certificates.crt` on every request. To update trust, replace it as root with the generated PEM output, owned by root with mode `0644`. A missing or untrusted store prevents HTTPS downloads.
 
