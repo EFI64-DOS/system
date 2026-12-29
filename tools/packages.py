@@ -37,6 +37,7 @@ def generate(catalog, output):
     for tool in ("etc/ssl/certs/ca-certificates.crt", "bin/TCC.EXE", "usr/include/curses.h", "usr/lib64/libpdcurses.a"):
         require("! /" + tool in profile, f"rerunning Setup requires {tool}")
     rows = []
+    destinations = set()
     for target, recipe in catalog["downloads"].items():
         require(re.fullmatch(r"[A-Z0-9_-]{1,51}\.EXE", target), target)
         directory = recipe.get("directory", "/bin")
@@ -46,11 +47,19 @@ def generate(catalog, output):
         if "binary" in recipe:
             binary = recipe["binary"]
             rev, digest = binary["revision"], binary["sha256"]
-            require(path == "/bin/GCC.EXE" and binary["repo"] == "EFI64-DOS/gnu", target)
+            require(target in ("GCC.EXE", "LD.EXE") and binary["repo"] == "EFI64-DOS/gnu", target)
             require(re.fullmatch("[a-f0-9]{40}", rev) and re.fullmatch("[a-f0-9]{64}", digest), target)
-            rows.append('    {"/bin/GCC.EXE", 0, 0, {NULL}, {{'
-                        f'"EFI64-DOS/gnu", "{rev}", "{digest}", "CC1.EXE GCC.EXE "'
-                        ' }}, 1},')
+            outputs = binary["files"]
+            require(1 <= len(outputs) <= 12 and outputs[-1] == path, target)
+            for dest in outputs:
+                require(re.fullmatch(r"/bin/[A-Z0-9_-]{1,51}\.EXE", dest)
+                        or dest == "/usr/lib64/libedoscrt.a", dest)
+                require(dest not in destinations, dest)
+                destinations.add(dest)
+            names = " ".join(Path(f).name for f in outputs) + " "
+            paths = ", ".join(map(json.dumps, outputs))
+            rows.append('    {"%s", 0, 0, {NULL}, {{"EFI64-DOS/gnu", "%s", "%s", "%s"}}, %d, {%s}},'
+                        % (path, rev, digest, names, len(outputs), paths))
             continue
         freestanding = recipe.get("freestanding", False)
         require(type(freestanding) is bool and not (freestanding and recipe["curses"]), target)
@@ -77,7 +86,7 @@ def generate(catalog, output):
             rows.append('         ' + json.dumps(" ".join(paths) + " ") + '},')
         require(len(files) <= 320 and any(f.endswith(".c") for f in files), target)
         rows.append("    }},")
-    require(rows and len(profile) <= 36, "expected downloads and at most 36 menu entries")
+    require(rows and len(profile) <= 44, "expected downloads and at most 44 menu entries")
     output.mkdir(exist_ok=True, parents=True)
     for name, lines in (("packages.inc", rows), ("NETWORK.LST", profile)):
         path = output / name
@@ -97,11 +106,11 @@ if __name__ == "__main__":
         target, index, folder = args.pin
         recipe = data["downloads"][target]
         if "binary" in recipe:
-            require(target == "GCC.EXE" and index == "0", target)
-            source = dict(recipe["binary"], files=["CC1.EXE", "GCC.EXE"])
+            require(index == "0", target)
+            binary = recipe["binary"]
+            source = dict(binary, files=[Path(f).name for f in binary["files"]])
             pin(source, folder)
-            del source["files"]
-            recipe["binary"] = source
+            binary.update(revision=source["revision"], sha256=source["sha256"])
         else:
             pin(recipe["sources"][int(index)], folder)
         manifest.write_text(json.dumps(data, indent=2) + "\n")

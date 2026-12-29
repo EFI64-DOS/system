@@ -121,7 +121,13 @@ def main():
                     f"-DCMAKE_TOOLCHAIN_FILE={system}/x86_64-efi-toolchain.cmake",
                     f"-DTLS_ROOTS={roots}", "-DBUILD_BUNDLED_APPS=OFF", "-DGUI_CHICAGO95=OFF", *options], check=True)
     with tarfile.open(out / "SOURCE.TGZ", "w:gz") as archive:
-        archive.add(src, arcname="EFI64-DOS")
+        # Avoid a per-file PAX header for host-specific fractional mtimes.
+        def normalize(info):
+            info.mtime = int(info.mtime)
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            return info
+        archive.add(src, arcname="EFI64-DOS", filter=normalize)
     subprocess.run(["cmake", "--build", build, "--target", "installer-iso", "-j4"], check=True)
     sys.path.insert(0, str(src / "qemu"))
     from make_boot_disk import RESERVED

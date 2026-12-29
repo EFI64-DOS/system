@@ -288,7 +288,12 @@ Setup downloads about 12 MiB from the [GNU package branch](https://github.com/EF
 and verifies the names, lengths and contents of both EDOS executables using
 the catalog SHA-256 digest. Allow 35 MiB on EFS for `/bin/GCC.EXE` and
 `/bin/CC1.EXE`. TinyCC is always available offline and handles assembly and
-linking for GCC. See [guest usage](NATIVE_C.md#using-gcc-inside-efi64-dos).
+linking for GCC by default. Select **GNU binutils** independently to download
+[the tools](https://github.com/EFI64-DOS/gnu/tree/packages/binutils) and
+`/usr/lib64/libedoscrt.a` (allow 11 MiB installed). Select both packages to
+use `gcc -fuse-ld=bfd DEMO.C -o /bin/hello.exe` with GNU as and ld.
+Select DEMO.C during installation to include that example.
+See [guest usage](NATIVE_C.md#using-gcc-inside-efi64-dos).
 
 Space selects a program. For source builds, Enter fetches selected packages from
 GitHub, checks pinned hashes and runs guest TinyCC before the final disk review.
@@ -307,9 +312,9 @@ Use **Space** to select missing programs and **Enter** to download
 and install them on C:. Existing files are kept. **Q** returns to the shell.
 
 To change the release menu, edit [packages.json](packages.json). The `media`
-list controls local files. The GCC binary entry pins the package commit and digest. Refresh
+list controls local files. Each binary entry pins its commit, digest and ordered destinations. Refresh
 it using `python3 system/tools/packages.py --pin GCC.EXE 0 /path/to/package-checkout`
-with the binary branch checked out. Each source entry names an output, compiler
+with the GCC branch checked out. Use LD.EXE for the binutils branch. Each source entry names an output, compiler
 defines, curses linkage and source archives with pinned commits and ordered
 file lists. After reviewing a committed checkout, refresh an archive with
 `python3 system/tools/packages.py --pin MAKE.EXE 0 pdpmake` from the workspace.

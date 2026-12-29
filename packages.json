@@ -472,8 +472,32 @@
     "GCC.EXE": {
       "binary": {
         "repo": "EFI64-DOS/gnu",
-        "revision": "5ee8c6bf99b16bd5dc5ec217e2fef0c8ff9b6954",
-        "sha256": "08c72bd9436e341f932243cf464d8aa8abe08c5e2a19761da49fbba0b61dd97d"
+        "revision": "da7129d39300dc79082b2e4c4dd4edef9bc85b54",
+        "sha256": "79937b0f9468551c6d5650339992ceaee54822b2fb008c7d50c7e73526052a29",
+        "files": [
+          "/bin/CC1.EXE",
+          "/bin/GCC.EXE"
+        ]
+      }
+    },
+    "LD.EXE": {
+      "binary": {
+        "repo": "EFI64-DOS/gnu",
+        "files": [
+          "/usr/lib64/libedoscrt.a",
+          "/bin/AR.EXE",
+          "/bin/AS.EXE",
+          "/bin/NM.EXE",
+          "/bin/OBJCOPY.EXE",
+          "/bin/OBJDUMP.EXE",
+          "/bin/RANLIB.EXE",
+          "/bin/SIZE.EXE",
+          "/bin/STRINGS.EXE",
+          "/bin/STRIP.EXE",
+          "/bin/LD.EXE"
+        ],
+        "revision": "ace93ed0df57e33a3ca44baf90af5e93b4923042",
+        "sha256": "da3732402e98d73219df0a498ebd73c61ecc6f38b9380ca28855d532c7c5b205"
       }
     }
   }
