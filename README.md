@@ -307,7 +307,15 @@ qemu-system-x86_64 -cpu max -m 512 -nic user,model=e1000 -boot order=d \
 
 Boot the installed disk and run **`setup`** or **`setup.exe`** from any directory.
 Bash searches `C:/usr/bin` on PATH and launches `/usr/bin/SETUP.EXE`.
-This opens Add Features without access to the partition planner.
+As root, press **U** to check the latest stable GitHub release. Compare the
+installed and available tags before pressing **D** to download the ISO into
+memory. Setup verifies its size and SHA-256. Close other programs and back
+up your files before typing `update` and pressing **Enter**. Press **R** to
+restart after completion. This keeps your accounts, home, service settings
+and boot partitions. Interrupted writes can require recovery media.
+See [online updates](https://github.com/EFI64-DOS/installer#online-system-updates).
+
+Press **A** for Add Features without checking for a release.
 Use **Space** to select missing programs and **Enter** to download
 and install them on C:. Existing files are kept. **Q** returns to the shell.
 
@@ -349,7 +357,7 @@ qemu-system-x86_64 -m 512 -boot order=d -cdrom cmake-build-debug/efi64dos.iso \
   -drive format=raw,if=ide,file=installed.img
 ```
 
-1. Choose **Install EFI64-DOS** from the installation medium’s boot menu. Disk installation is available only through that menu. The installed disk omits the entry and includes the Setup maintenance program even with bundled apps disabled.
+1. Choose **Install EFI64-DOS** or **Graphical Setup (experimental)** from the installation medium’s boot menu. Disk installation is available only through that menu. Both interfaces use the same typed confirmations. The installed disk omits both entries and includes the Setup maintenance program even with bundled apps disabled.
 2. Use **J/K** to select a physical disk by number, capacity, model and serial. Press **Enter**. The running system disk is protected.
 3. On a blank disk the installer chooses **GPT for UEFI** or **MBR for BIOS/CSM**. Check the format shown in the planner. Whole-disk replacement with **W** is disabled on existing GPT disks. Use **N/P** to page through GPT slots. For a partial install, select a partition you can erase with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare slot. Allow 48 MiB or more with Java and the bundled applications. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
 4. To prepare another layout, **D** removes the selected slot from the plan. **C** creates an installation region in an empty slot using the largest aligned gap. Enter its size in MiB, then press **I**. Changes stay in memory until installation. **Q** discards the plan.
