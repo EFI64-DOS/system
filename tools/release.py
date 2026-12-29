@@ -14,6 +14,8 @@ inputs = {
     "sed": "sed COPYING",
     "bash": "builtins include lib/sh lib/glob lib/tilde COPYING",
     "coreutils": "src COPYING",
+    "paxutils": "paxlib COPYING",
+    "tar": "src COPYING",
     "gnulib": ("doc/COPYING.LESSERv2 doc/COPYING.LESSERv3 doc/COPYINGv2 doc/COPYINGv3 "
                "lib/basename.c lib/basename-lgpl.c lib/basename-lgpl.h lib/dirname-lgpl.c "
                "lib/dirname.h lib/filename.h lib/full-read.c lib/full-read.h lib/full-write.c "
@@ -49,7 +51,7 @@ def export(repo, dest, revision, paths=()):
 
 
 def stage_gnu(repo, dest, versions):
-    for name in ("bash", "coreutils", "gnulib", "gawk", "grep", "sed"):
+    for name in ("bash", "coreutils", "gnulib", "gawk", "grep", "sed", "paxutils", "tar"):
         config = (dest / name / "CMakeLists.txt").read_text()
         _, project, pin, _ = re.search(r"prepare_source\(([^)]+)\)", config)[1].split()
         versions.append(f"{project} {pin}")
@@ -141,7 +143,7 @@ def main():
             system / "LICENSE.GPL-3.0", system / "SDK-LICENSE.md", system / "LICENSE.MIT",
             *sorted((system / "licenses").glob("*.txt"))]
     docs.extend([*(src / "gnu" / name / "upstream/COPYING"
-                   for name in ("bash", "coreutils", "gawk", "grep", "sed")),
+                   for name in ("bash", "coreutils", "gawk", "grep", "sed", "paxutils", "tar")),
                  src / "gnu/wget/COPYING",
                  *sorted((src / "gnu/gnulib/upstream/doc").glob("COPYING*")),
                  src / "ca-certificates/debian/copyright",

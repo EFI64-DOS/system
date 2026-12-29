@@ -18,6 +18,7 @@ endforeach()
 # Only switch linker after defining the firmware and kernel targets.
 set(EFI64DOS_EDOS_LINKER "${CMAKE_BINARY_DIR}/tinycc/edos-tcc")
 include(cmake/EdosLink.cmake)
+add_subdirectory("${EFI64DOS_WORKSPACE}/musl-libc/runtime" command-runtime)
 add_subdirectory("${EFI64DOS_WORKSPACE}/openssl" openssl)
 add_subdirectory("${EFI64DOS_WORKSPACE}/Nuklear" Nuklear)
 add_subdirectory("${EFI64DOS_WORKSPACE}/jamvm" jamvm)

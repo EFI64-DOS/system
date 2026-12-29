@@ -834,3 +834,31 @@ Startup dependencies remain resident for the lifetime of the executable.
 Stop using all library pointers before the last close. Identical relocated
 code can share read-only executable frames. Mutable data is private to each
 process and follows normal fork copy-on-write rules.
+
+
+### Shared runtime for bundled commands
+
+The combined build links the bundled Coreutils commands, `chmod` and the
+native tools in `system/utils/tools` against `/usr/lib64/libcommands1.dynll`.
+Setup installs the library before the commands. Update the kernel, library
+and commands together. The shell, init, login and Setup retain static
+runtimes so they can start independently.
+
+To migrate another internal tool, link it with `edos_command_runtime`.
+Each executable keeps its entry point. The shared library supplies musl
+functions, syscall wrappers and signal handling. Add any missing musl
+functions to `command_api` in `musl-libc/runtime/CMakeLists.txt` and rebuild
+the image. Keep existing exports compatible or use a new library name
+and update the installation list. The SDK default remains
+`EFI64DOS::runtime` for standalone programs.
+
+The kernel shares matching relocated library images and export tables
+while they are in use. For libraries with at most 64 KiB of writable
+pages, those pages start out shared and become private on first write.
+Each command grows its own heap in 4 KiB pages up to 1 MiB.
+
+`LibShared` in `/proc/meminfo` counts duplicate physical library pages
+avoided across live mappings. It excludes the first mapping of each
+frame and the loader's reference. To see sharing, run several external
+`sleep 60 &` commands and read `cat /proc/meminfo`. Use the change in
+`MemFree` to assess the overall cost including loader allocations.
