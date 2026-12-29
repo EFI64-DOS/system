@@ -11,7 +11,7 @@ check_required_components(efi64dos)
 
 # GCC uses the mingw-w64 COFF backend with only the installed EDOS headers.
 if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
-    foreach(component runtime pdcurses pam)
+    foreach(component runtime ncurses pam)
         get_target_property(flags EFI64DOS::${component} INTERFACE_COMPILE_OPTIONS)
         if(flags)
             list(REMOVE_ITEM flags --target=x86_64-unknown-windows -nostdlibinc)

@@ -8,7 +8,7 @@ import sys
 import tarfile
 
 workspace = Path(__file__).resolve().parents[2]
-components = "ca-certificates Nuklear shadow jamvm boot gnu curses drivers efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl runit qemu shared system tinycc zlib".split()
+components = "ca-certificates Nuklear shadow jamvm boot gnu ncurses drivers efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl runit qemu shared system tinycc zlib".split()
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
     "gawk": "support missing_d posix COPYING",
@@ -29,7 +29,7 @@ inputs = {
     "musl-libc": "arch include src tools/mkalltypes.sed COPYRIGHT",
     "shadow": "lib src COPYING",
     "jamvm": "src COPYING",
-    "curses": "common pdcurses *.h README.md",
+    "ncurses": ".",
     "emu2": "src LICENSE README.md",
     # The service is configured no-tests. Keep its build files and sources
     # but omit the large, unused EVP test-vector corpus from SOURCE.TGZ.

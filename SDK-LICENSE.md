@@ -21,7 +21,7 @@ for any code, data or programs you redistribute.
 - musl has its own copyright file, installed at `share/doc/efi64dos/musl/COPYRIGHT`.
 - The host compiler and linker incorporate TinyCC. Its [LGPL text](licenses/TinyCC-COPYING.txt)
   and individual file terms apply to those upstream components.
-- PDCursesMod retains its public domain core and file-specific notices.
+- The ncurses license is installed at `share/doc/efi64dos/ncurses/COPYING` and included in the guest SDK notice.
 - The console glyph data retains the [SIL Open Font License](licenses/OFL-Terminus.txt).
 - The kernel, drivers, command-line programs and TLS service processes
   are licensed separately from their SDK interfaces.

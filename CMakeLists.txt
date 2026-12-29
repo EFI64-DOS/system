@@ -11,7 +11,7 @@ include(cmake/Dependencies.cmake)
 
 # Each component is a sibling checkout with its own build directory.
 get_filename_component(EFI64DOS_WORKSPACE "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
-foreach(component shared boot newlib musl-libc curses kernel drivers installer net lwip emu2 zlib tinycc)
+foreach(component shared boot newlib musl-libc ncurses kernel drivers installer net lwip emu2 zlib tinycc)
     add_subdirectory("${EFI64DOS_WORKSPACE}/${component}" "${component}")
 endforeach()
 

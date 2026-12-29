@@ -11,7 +11,7 @@ Run these commands from the directory where you want to create the workspace. Th
 ```sh
 mkdir -p efi64dos-workspace
 cd efi64dos-workspace
-for repo in system boot runit musl-libc openssl gnu gui legacy shared efs kernel drivers installer net lwip emu2 jamvm Nuklear shadow zlib newlib curses qemu test doom quake tinycc; do
+for repo in system boot runit musl-libc openssl gnu gui legacy shared efs kernel drivers installer net lwip emu2 jamvm Nuklear shadow zlib newlib ncurses qemu test doom quake tinycc; do
   if [ ! -d "$repo" ]; then
     git clone "https://github.com/EFI64-DOS/$repo.git" "$repo" || break
   fi
@@ -53,7 +53,7 @@ For a [build without bundled applications](#install-the-userland-sdk), omit `tes
 | [jamvm](https://github.com/EFI64-DOS/jamvm) | Java interpreter, GNU Classpath build and AWT peers for GUI.EXE |
 | [zlib](https://github.com/EFI64-DOS/zlib) | Compression routines linked into the kernel |
 | [newlib](https://github.com/EFI64-DOS/newlib) | Kernel build dependency. Deprecated for applications. Use [musl libc](https://github.com/EFI64-DOS/musl-libc). |
-| [curses](https://github.com/EFI64-DOS/curses) | PDCursesMod library and EFI64-DOS terminal backend |
+| [ncurses](https://github.com/EFI64-DOS/ncurses) | ncurses library and EFI64-DOS terminal backend |
 | [doom](https://github.com/EFI64-DOS/doom) | DoomGeneric port and platform adapter |
 | [tinycc](https://github.com/EFI64-DOS/tinycc) | EDOS v1 C compiler for macOS and EFI64-DOS, bundled as `TCC.EXE` with `DEMO.C` |
 | [quake](https://github.com/EFI64-DOS/quake) | QuakeGeneric port and platform adapter |
@@ -83,7 +83,7 @@ Build the standalone ports with `cmake --build cmake-build-debug --target CURSES
 
 ### Install the userland SDK
 
-Use a fresh build directory for the SDK. `BUILD_BUNDLED_APPS` defaults to `ON`. Turning it off skips the DoomGeneric, nano and QuakeGeneric downloads, omits the seven guest applications and the demo source from the boot images, and keeps the host EDOS linker and PDCursesMod for the SDK. Keep `tinycc` and `gnu` in both configurations. The shell is mandatory.
+Use a fresh build directory for the SDK. `BUILD_BUNDLED_APPS` defaults to `ON`. Turning it off skips the DoomGeneric, nano and QuakeGeneric downloads, omits the seven guest applications and the demo source from the boot images, and keeps the host EDOS linker and ncurses for the SDK. Keep `tinycc` and `gnu` in both configurations. The shell is mandatory.
 
 ```sh
 cmake -S system -B build/sdk -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/system/x86_64-efi-toolchain.cmake" \

@@ -31,7 +31,7 @@ cmake --build build -j4
 
 Use the absolute staging prefix for `SDK` to build without an administrator install. Start with a fresh build directory when changing toolchains. The installed toolchain locates the adjacent package automatically. The output `build/GREET.EXE` is a native x86-64 EDOS executable for the EFI64-DOS loader. Copy it to a guest FAT or EFS volume while the VM is stopped.
 
-For curses, link `EFI64DOS::pdcurses` in place of `EFI64DOS::runtime`. It brings in the runtime automatically. Both targets supply musl and the native ABI flags. The SDK compiles its installed `syscalls.c` once per executable so `target_compile_definitions(GREET.EXE PRIVATE EFI64DOS_HEAP_SIZE=16777216)` selects a 16 MiB heap. Use that setting for both game ports. Keep the platform adapter and upstream source selection in each application's repository.
+For curses, link `EFI64DOS::ncurses` in place of `EFI64DOS::runtime`. It brings in the runtime automatically. Both targets supply musl and the native ABI flags. The SDK compiles its installed `syscalls.c` once per executable so `target_compile_definitions(GREET.EXE PRIVATE EFI64DOS_HEAP_SIZE=16777216)` selects a 16 MiB heap. Use that setting for both game ports. Keep the platform adapter and upstream source selection in each application's repository.
 
 ## Run your first program
 
@@ -182,14 +182,14 @@ The console supports 16 colors. It defers wrapping at the right margin until the
 
 ## Build a curses application
 
-CMake fetches PDCursesMod at configuration time. Include `<curses.h>` and link the curses target as in [the curses example (`test/src/curses.c`).
+CMake fetches ncurses at configuration time. Include `<curses.h>` and link the curses target as in the curses example (`test/src/curses.c`).
 
 ```cmake
 add_executable(CURSES.EXE test/src/curses.c)
-target_link_libraries(CURSES.EXE PRIVATE EFI64DOS::pdcurses)
+target_link_libraries(CURSES.EXE PRIVATE EFI64DOS::ncurses)
 ```
 
-The `pdcurses` target exports the header directory and uses the same musl clock definitions as native applications. Its ANSI backend uses a fixed 16-color palette and an in-process clipboard. Mouse input and palette changes are unavailable.
+The `ncurses` target exports the header directory and uses the same musl clock definitions as native applications. The embedded ANSI profile supports eight colors, keypad navigation and cursor visibility without a terminfo database. Recompile existing applications with the new header and library. Mouse input and palette changes are unavailable.
 
 ## Measure elapsed time
 
@@ -385,7 +385,7 @@ int main(void) {
 end the foreground command. Default SIGTSTP suspends the foreground job.
 Resume it from Bash with `fg` or `bg`. Ctrl-D sends EOF to cooked
 console reads. For direct key handling, include `<efi64dos.h>` and use
-`edos_tty_raw(1)`, then restore with `edos_tty_raw(0)`. PDCurses `raw()`
+`edos_tty_raw(1)`, then restore with `edos_tty_raw(0)`. ncurses `raw()`
 and polling `kbd_poll_event` enable raw input. The shell has its own
 line editor. Ctrl-Alt-F1 through Ctrl-Alt-F12 switch terminals.
 
@@ -708,7 +708,7 @@ Rebuild the kernel, TinyCC, SDK and apps together. The loader rejects older EDOS
 
 Fresh EFS installations link `/include`, `/lib` and `/lib64` to their counterparts under `/usr`. The relative targets stay inside the volume when mounted with FUSE. Use `lstat` and `readlink` to inspect the links.
 
-Guest TinyCC includes the standard C headers and runtime internally. It also searches `/usr/local/include` and `/usr/include` for additional headers. Setup installs the OS headers including `edos_tls.h` and `curses.h` in `/usr/include` and the 64-bit archives in `/usr/lib64`. After explicit `-L` paths, TinyCC searches `/usr/local/lib64`, `/usr/local/lib`, `/usr/lib64` and `/usr/lib`. For example, run `tcc hello.c -lpdcurses -o /tmp/hello.exe` to link a curses program.
+Guest TinyCC includes the standard C headers and runtime internally. It also searches `/usr/local/include` and `/usr/include` for additional headers. Setup installs the OS headers including `edos_tls.h` and `curses.h` in `/usr/include` and the 64-bit archives in `/usr/lib64`. After explicit `-L` paths, TinyCC searches `/usr/local/lib64`, `/usr/local/lib`, `/usr/lib64` and `/usr/lib`. For example, run `tcc hello.c -lncurses -o /tmp/hello.exe` to link a curses program.
 
 ### Executable names and interpreters
 

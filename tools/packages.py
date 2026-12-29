@@ -34,7 +34,7 @@ def generate(catalog, output):
     profile.remove("! Userland")
     require(profile.count("! runit") == 1, "runit must be required")
     profile.remove("! runit")
-    for tool in ("etc/ssl/certs/ca-certificates.crt", "bin/TCC.EXE", "usr/include/curses.h", "usr/lib64/libpdcurses.a"):
+    for tool in ("etc/ssl/certs/ca-certificates.crt", "bin/TCC.EXE", "usr/include/curses.h", "usr/lib64/libncurses.a"):
         require("! /" + tool in profile, f"rerunning Setup requires {tool}")
     rows = []
     destinations = set()

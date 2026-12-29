@@ -28,7 +28,7 @@
     "! /usr/include/account.h",
     "! /usr/include/curses.h",
     "! /usr/lib64/libefi64dos_musl.a",
-    "! /usr/lib64/libpdcurses.a",
+    "! /usr/lib64/libncurses.a",
     "- /DEMO.C"
   ],
   "downloads": {
@@ -89,8 +89,8 @@
       "sources": [
         {
           "repo": "EFI64-DOS/test",
-          "revision": "7222517d8a9a5fe97a9438da02a9d74d48f3f8af",
-          "sha256": "1da87e9d5d616fdd6556659d4820242d151909b782b1051a07db0a977c1259eb",
+          "revision": "d1667a2cb4748fc7f69c233cad991ec079886633",
+          "sha256": "ba42917d85c93ab507a8add5540e24de53c3e32978be5e068030e2a1a8a5c262",
           "files": [
             "src/curses.c"
           ]
@@ -105,14 +105,14 @@
       ],
       "sources": [
         {
-          "repo": "EFI64-DOS/nano",
-          "revision": "498ef6448e84f5899d47fe759ff9e12b06d4111a",
-          "sha256": "dbc8aaac99a0206e66cbbd6188062b351403fc341b697c54930b8f174bb1adea",
+          "repo": "EFI64-DOS/gnu",
+          "revision": "71d9292bd28e8127106862133f9e77b1258bc00e",
+          "sha256": "db45c3bd001763d578fe106b3248fd34b28009e8d1bdc13ef1e6bc0b72d23ec6",
           "files": [
-            "include/config.h",
-            "include/dirent.h",
-            "include/revision.h",
-            "src/port.c"
+            "nano/include/config.h",
+            "nano/include/dirent.h",
+            "nano/include/revision.h",
+            "nano/src/port.c"
           ]
         },
         {
