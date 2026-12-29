@@ -332,7 +332,15 @@ later and is downloaded only on request. Game data is separate.
 
 ### Install EFI64-DOS
 
-**Back up the target first.** The kernel's PDCursesMod installer writes boot code and reformats the selected region. Use a new virtual disk for a first installation. Run the following commands with a new filename.
+**Back up the target first.** Boot the installation medium and select the disk.
+When Setup detects EFI64-DOS it displays the installed and media versions.
+Press **U** to update system files in place, **A** to add missing components,
+or **R** to reinstall and erase both the selected EFS and its paired ESP.
+**P** opens the partition editor. Updates keep accounts, home directories,
+service settings, downloaded programs and boot partitions. They require free
+space for temporary copies. See the [maintenance guide](https://github.com/EFI64-DOS/installer#existing-installations).
+
+Fresh installs and reinstalls write boot code and reformat the selected region. Use a new virtual disk for a first installation. Run the following commands with a new filename.
 
 ```sh
 cmake --build cmake-build-debug --target bootiso -j4
