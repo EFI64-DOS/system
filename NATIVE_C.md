@@ -763,7 +763,18 @@ gcc hello.o -o optimized.exe
 ./optimized.exe
 ```
 
-GCC compiles C code in the guest. TinyCC assembles and links the output.
+Select **GNU binutils** in Setup to install GNU as and ld independently of GCC.
+With both packages installed, use the same backend for compilation and linking.
+The object tools operate on AMD64 COFF before the final EDOS link.
+
+```sh
+gcc -fuse-ld=bfd -c DEMO.C -o /tmp/demo.o
+objdump -d /tmp/demo.o
+gcc -fuse-ld=bfd /tmp/demo.o -o /bin/hello.exe
+hello.exe
+```
+
+GCC compiles C code in the guest. TinyCC assembles and links by default.
 Use one C source per compilation and link multiple objects in a separate
 invocation. This port supports a subset of GCC options and GAS assembly.
 
