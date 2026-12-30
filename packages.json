@@ -464,8 +464,8 @@
     "GCC.EXE": {
       "binary": {
         "repo": "EFI64-DOS/gnu",
-        "revision": "86f9110a5662ba711d2af9b0bde7933cd654e01a",
-        "sha256": "604287d94574c83c026f3ae3d716c86b6f681759b4a44fca6798f16c886b062c",
+        "revision": "9ca418824d8a8a8efebd645e5a40195a20ab378a",
+        "sha256": "5b95349030fdce3864d51d7bcade1517c0af34c719b6de507af156a58f5a7994",
         "files": [
           "/bin/CC1.EXE",
           "/bin/CC1PLUS.EXE",
@@ -473,6 +473,8 @@
           "/bin/CPP.EXE",
           "/bin/G++.EXE",
           "/bin/C++.EXE",
+          "/usr/lib64/libgcc.a",
+          "/usr/lib64/libstdc++.a",
           "/bin/GCC.EXE"
         ]
       }

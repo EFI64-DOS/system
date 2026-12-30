@@ -940,7 +940,7 @@ TinyCC is still available on both the host and EFI64-DOS.
 
 ### Using GCC inside EFI64-DOS
 
-Run `setup` and select **GCC 17 C and C++ compilers** to download GCC alongside TinyCC.
+Run `setup` and select **GCC, G++, libgcc, libstdc++ and binutils** to download GCC alongside TinyCC.
 For a developer image, build the optional `gcc-bootdisk` target with `EFI64DOS_BUILD_GCC=ON`
 and a space-free `EFI64DOS_GCC_WORK` directory. See the GNU repository's
 README for the host prerequisites. Boot `efi64dos-gcc.img` to use
@@ -954,22 +954,13 @@ gcc hello.o -o optimized.exe
 ./optimized.exe
 ```
 
-Select **GNU binutils** in Setup to install GNU as and ld independently of GCC.
-With both packages installed, use the same backend for compilation and linking.
-The object tools operate on AMD64 COFF before the final EDOS link.
-
-```sh
-gcc -fuse-ld=bfd -c DEMO.C -o /tmp/demo.o
-objdump -d /tmp/demo.o
-gcc -fuse-ld=bfd /tmp/demo.o -o /bin/hello.exe
-hello.exe
-```
-
-Use `g++ hello.cpp -o hello.exe` for freestanding C++ in the guest.
-The package includes cc, cpp, c++ and both compiler frontends. It does
-not include libstdc++, exceptions or RTTI. TinyCC assembles and links by default.
-Use one source per compilation and link multiple objects in a separate
-invocation. This port supports a subset of GCC options and GAS assembly.
+GNU as and ld are included. The tools operate on AMD64 COFF before
+the final EDOS link. Use `g++ -std=c++17 main.cpp worker.cpp -o app.exe`
+for C++ projects. The package includes both compiler frontends, standard
+headers, static libgcc and libstdc++, exceptions, RTTI and global constructors.
+Compile plain assembly with `gcc -c plain.s` and preprocessed assembly with
+`gcc -c macros.S`. Use the Microsoft x64 calling convention. Keep GNU COFF
+objects separate from TinyCC ELF objects. See the [guest build and test instructions](https://github.com/EFI64-DOS/gnu#gcc-inside-efi64-dos).
 
 ### Native shared libraries
 

@@ -388,15 +388,13 @@ Setup, runit output and login prompts remain visible.
 Build with `cmake --build cmake-build-debug --target installer-iso -j4`.
 The core installs offline. The [package catalog](packages.json)
 offers GNU Make, Perl and GNU Autotools as verified downloads and HELLO, SKETCH, CURSES, GNU nano, Doom and Quake as optional guest builds.
-Choose **GCC 17 C and C++ compilers** to install the optional native compiler.
-Setup downloads the compilers from the [GNU package branch](https://github.com/EFI64-DOS/gnu/tree/packages/gcc-17)
-and verifies the names, lengths and contents of all seven EDOS executables using
-the catalog SHA-256 digest. Allow 74 MiB on EFS for gcc, g++, cc, c++, cpp, cc1 and cc1plus in `/bin`. Setup preserves locally modified files.
-TinyCC is always available offline and handles assembly and
-linking for GCC by default. Select **GNU binutils** independently to download
-[the tools](https://github.com/EFI64-DOS/gnu/tree/packages/binutils) and
-`/usr/lib64/libedoscrt.a` (allow 11 MiB installed). Select both packages to
-use `gcc -fuse-ld=bfd /DEMO.C -o hello.exe` with GNU as and ld.
+Choose **GCC, G++, libgcc, libstdc++ and binutils** to install the native
+toolchain in one download. Setup checks both parts of the [compiler package](https://github.com/EFI64-DOS/gnu/tree/packages/gcc-17)
+against the catalog SHA-256 digest before writing any files. Allow 120 MiB
+of free space on EFS. GNU as and ld are the default. The standalone
+**GNU binutils** option remains available for users who only want those tools.
+TinyCC remains available offline. On older installations update the OS
+first, then rerun Setup to get the matching compiler and runtime.
 Select DEMO.C during installation and compile it from your writable home directory.
 See [guest usage](NATIVE_C.md#using-gcc-inside-efi64-dos).
 
@@ -618,7 +616,7 @@ Setup asks for your full name, login, hostname and password. Sign in as
 the first user and run `sudo -i` with that password for a root shell.
 Use `hostname` to display the computer name. See [accounts and EFS permissions](NATIVE_C.md#accounts-and-efs-permissions).
 
-The tty1 service starts login when accounts are configured and a root shell otherwise. Exiting starts a fresh session. Keep the startup scripts and service directories writable only by root. See the [port notes](https://github.com/EFI64-DOS/runit) for limits.
+All twelve virtual terminals require login, including after logout. A fresh writable developer image prompts for an initial root password on tty1. Installed systems use the accounts created by Setup. Missing account files never open a shell. Keep the startup scripts and service directories writable only by root. See the [port notes](https://github.com/EFI64-DOS/runit) for limits.
 
 ## Contributing across repositories
 

@@ -31,6 +31,8 @@ developer = {"make.exe": "gnu", "perl.exe": "perl", "autoreconf": "gnu", "git.ex
 
 
 def members(target, outputs):
+    if target == "GCC.EXE" and "/usr/lib64/libstdc++.a" in outputs:
+        return ["f00", "f01"]
     # A codeload tar header has only 100 bytes including the repository prefix.
     return [f"f{i:02d}" if target in developer else Path(path).name
             for i, path in enumerate(outputs)]
@@ -79,7 +81,8 @@ def generate(catalog, output):
                     require(len(Path(dest).name) <= 55, dest)
                 else:
                     require(re.fullmatch(r"/bin/[A-Z0-9_+-]{1,51}\.EXE", dest)
-                            or dest == "/usr/lib64/libedoscrt.a", dest)
+                            or dest == "/usr/lib64/libedoscrt.a"
+                            or (target=="GCC.EXE" and dest in ("/usr/lib64/libstdc++.a","/usr/lib64/libgcc.a")), dest)
                 require(dest not in destinations, dest)
                 destinations.add(dest)
             names = " ".join(members(target, outputs)) + " "
