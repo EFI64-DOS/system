@@ -1,6 +1,43 @@
 # EFI64-DOS
 
-EFI64-DOS is an experimental x86-64 operating system with UEFI and BIOS loaders, GNU Bash, an internal x86 emulator and a userland JamVM runtime with GNU Classpath.
+EFI64-DOS is an experimental x86-64 operating system for BIOS and UEFI machines. It boots from EFS, starts services with runit and gives each user a GNU Bash shell. Run `gui` to open the optional desktop with Explorer, windowed terminals, Preferences and Task Manager.
+
+Native EDOS applications run in user mode with separate address spaces. The system also includes an emulator for DOS programs and an optional JamVM runtime for Java. Hardware support and application compatibility are still evolving. Start with a disposable virtual disk.
+
+## Try the latest installer in QEMU
+
+[Download EFI64DOS-Installer.iso](https://github.com/EFI64-DOS/system/releases/latest/download/EFI64DOS-Installer.iso) · [Release notes](https://github.com/EFI64-DOS/system/releases/latest)
+
+Install QEMU with `qemu-system-x86_64` and `qemu-img`. In a POSIX shell, run this from the directory containing the downloaded ISO. It creates a **new 1 GiB virtual disk** and starts the BIOS installer with four virtual CPUs, 3 GiB of RAM and user-mode networking. The command stops if `efi64dos-vm` already exists.
+
+```sh
+test -f EFI64DOS-Installer.iso &&
+mkdir efi64dos-vm &&
+qemu-img create -f raw efi64dos-vm/disk.img 1G &&
+qemu-system-x86_64 -cpu max -smp 4 -m 3072 -device virtio-rng-pci \
+  -netdev user,id=n0 -device e1000,netdev=n0,romfile= \
+  -drive file=efi64dos-vm/disk.img,format=raw,if=ide \
+  -boot d -cdrom EFI64DOS-Installer.iso
+```
+
+1. Choose **Install EFI64-DOS** for text Setup or **Graphical Setup (experimental)** for Express or Custom installation.
+2. Select the new 1 GiB disk. In text Setup, press **W** to partition the blank disk. **This erases the selected disk.**
+3. The base system installs offline. For downloads, use text or Custom Setup. Selecting **Cargo** also selects **Git** and **rustc**. DHCP starts automatically.
+4. Enter your name, login, hostname and password. Check the disk and partition plan before confirming both warnings.
+
+### Boot the installed system
+
+After Setup reports success, close QEMU. From the same directory, run this command for subsequent boots. It reuses the disk and leaves the ISO detached.
+
+```sh
+qemu-system-x86_64 -cpu max -smp 4 -m 3072 -device virtio-rng-pci \
+  -netdev user,id=n0 -device e1000,netdev=n0,romfile= \
+  -drive file=efi64dos-vm/disk.img,format=raw,if=ide
+```
+
+Sign in with the account you created. Try `uname -a`, `nproc`, `ls -l /` and `ps`. If you installed the desktop, run `gui` and press **Ctrl+T** to open a terminal. Run `sudo /usr/bin/SETUP.EXE` to add components or check for updates.
+
+[Build from source](#clone-the-workspace) · [Install the SDK](#install-the-userland-sdk) · [Write a native program](NATIVE_C.md) · [Installation and partitioning](#install-efi64-dos)
 
 ## Screenshots
 
@@ -41,23 +78,23 @@ Install Homebrew `ca-certificates` or pass `-DTLS_ROOTS=/path/to/public.pem` at 
 | Repository | Responsibilities |
 | --- | --- |
 | [system](https://github.com/EFI64-DOS/system) | Combined CMake build, utility programs, toolchains, SDK packaging and documentation |
-| [boot](https://github.com/EFI64-DOS/boot) | UEFI loader, boot menu configuration and default startup script |
+| [boot](https://github.com/EFI64-DOS/boot) | UEFI loader and boot menu configuration |
 | [legacy](https://github.com/EFI64-DOS/legacy) | BIOS and Multiboot loaders, disk and CD image targets |
 | [shared](https://github.com/EFI64-DOS/shared) | Boot handoff and menu parser |
 | [efs](https://github.com/EFI64-DOS/efs) | EFS1 kernel driver, boot reader, image tool and read/write FUSE wrapper |
-| [kernel](https://github.com/EFI64-DOS/kernel) | Native kernel, console, filesystems and startup commands |
+| [kernel](https://github.com/EFI64-DOS/kernel) | Process isolation, scheduling, system calls and virtual filesystems |
 | [gui](https://github.com/EFI64-DOS/gui) | Graphical desktop, Explorer, applets and optional Chicago95 icons |
 | [gnu](https://github.com/EFI64-DOS/gnu) | Bash, Coreutils, Gnulib, Awk, grep, sed, Wget, nano and the optional GCC toolchain |
 | [drivers](https://github.com/EFI64-DOS/drivers) | Storage, Ethernet, PS/2 and USB HID input, framebuffer console, serial and SDK HAL |
 | [net](https://github.com/EFI64-DOS/net) | Ethernet API and shell diagnostics |
 | [lwip](https://github.com/EFI64-DOS/lwip) | IPv4 stack, DHCP, DNS, TCP and UDP kernel support |
-| [installer](https://github.com/EFI64-DOS/installer) | Kernel installer, partition planner and customizable file manifest |
+| [installer](https://github.com/EFI64-DOS/installer) | Text and graphical Setup, partition editor, package installation and updates |
 | [emu2](https://github.com/EFI64-DOS/emu2) | DOS emulator, JIT and compatibility headers |
 | [Nuklear](https://github.com/EFI64-DOS/Nuklear) | Native widgets for AWT and Swing |
 | [runit](https://github.com/EFI64-DOS/runit) | PID 1, service supervisor and boot scripts |
 | [musl-libc](https://github.com/EFI64-DOS/musl-libc) | Static C runtime for EDOS programs and init |
 | [openssl](https://github.com/EFI64-DOS/openssl) | Ring 3 OpenSSL HTTPS service |
-| `sudo/` | Native sudo frontend and upstream command resolution and execution |
+| [sudo](https://github.com/EFI64-DOS/sudo) | Native sudo frontend and upstream command resolution and execution |
 | [shadow](https://github.com/EFI64-DOS/shadow) | Shadow account parsers, PAM support and account utilities |
 | [jamvm](https://github.com/EFI64-DOS/jamvm) | Java interpreter, GNU Classpath build and AWT peers for GUI.EXE |
 | [zlib](https://github.com/EFI64-DOS/zlib) | Compression routines linked into the kernel |
@@ -67,6 +104,12 @@ Install Homebrew `ca-certificates` or pass `-DTLS_ROOTS=/path/to/public.pem` at 
 | [tinycc](https://github.com/EFI64-DOS/tinycc) | EDOS v1 C compiler for macOS and EFI64-DOS, bundled as `TCC.EXE` with `DEMO.C` |
 | [quake](https://github.com/EFI64-DOS/quake) | QuakeGeneric port and platform adapter |
 | [test](https://github.com/EFI64-DOS/test) | Native example executables, Java example and DOS assembly programs |
+| [git](https://github.com/EFI64-DOS/git) | Native Git and HTTPS transport |
+| [rust](https://github.com/EFI64-DOS/rust) | Rust SDK, guest rustc, linker and Cargo |
+| [llvm](https://github.com/EFI64-DOS/llvm) | LLVM libraries and tools for the guest |
+| [nasm](https://github.com/EFI64-DOS/nasm) | Host and guest assembler |
+| [SDL](https://github.com/EFI64-DOS/SDL) and [glfw](https://github.com/EFI64-DOS/glfw) | Optional multimedia and windowing libraries |
+| [pdpmake](https://github.com/EFI64-DOS/pdpmake) | Optional make utility |
 | [qemu](https://github.com/EFI64-DOS/qemu) | FAT, EFS and ISO image builders |
 
 ## Source license
@@ -83,12 +126,13 @@ Two external prerequisites are specific to this port. Install x86-64 GNU-EFI hea
 cmake -S system -B cmake-build-debug -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$PWD/system/x86_64-efi-toolchain.cmake" -DCMAKE_BUILD_TYPE=Debug
 cmake --build cmake-build-debug --target KERNEL.EXE -j4
+cmake --build cmake-build-debug --target installer-iso -j4
 cmake --build cmake-build-debug --target bootdisk legacy -j4
 ```
 
 During configuration each dependency's `CMakeLists.txt` passes a pinned revision and any local patch to [the fetch helper](cmake/Dependencies.cmake). It downloads missing trees from GitHub and applies the [`emu2/emu2.patch`](https://github.com/EFI64-DOS/emu2/blob/main/emu2.patch) and [`doom/doomgeneric.patch`](https://github.com/EFI64-DOS/doom/blob/main/doomgeneric.patch) patches. TinyCC and JamVM apply their EDOS patches to build-directory copies. JamVM uses the pinned ingelabs Classpath checkout in `jamvm/classpath-upstream`. Nuklear and shadow use their own `upstream/` checkouts. The shadow patch applies to a build-directory copy. Existing checkouts are left in place. Preserve local edits and move the corresponding `upstream/` aside before changing a pin or patch. Keep changes intended for publication in the owning project's patch.
 
-Build the standalone ports with `cmake --build cmake-build-debug --target CURSES.EXE DOOM.EXE QUAKE.EXE -j4`. The boot images include these executables. Supply game data separately.
+Build the standalone ports with `cmake --build cmake-build-debug --target CURSES.EXE DOOM.EXE QUAKE.EXE -j4`. Development images include these executables when bundled applications are enabled. The installer offers them as downloads. Supply game data separately.
 
 ### Optional SDL3 and GLFW multimedia SDK
 
@@ -129,7 +173,7 @@ cmake -S doom -B build/doom -G Ninja \
 cmake --build build/doom -j4
 ```
 
-To rebuild all seven applications against the installed SDK, run
+Run the following loop to rebuild example, game and compiler projects against the installed SDK.
 
 ```sh
 for app in test doom quake tinycc; do
@@ -183,19 +227,15 @@ local time server on a network using the documentation prefix, run
 `ntp 192.0.2.20 192.0.2.50`. The client accepts plain 48-byte SNTP replies
 with dates in 2020–2099.
 
-To synchronize at startup, put `ntp pool.ntp.org` in
-`/etc/runit/1` before applications that check certificate dates.
-The adjustment lasts until reboot. There is no periodic resynchronization.
-Use a trusted server and network. Plain SNTP is [unauthenticated](https://www.rfc-editor.org/rfc/rfc8633.html#section-4).
-Keep TLS certificate and hostname verification enabled.
+Use a trusted time server and network. Keep TLS certificate and hostname verification enabled.
 
 ### Native programs
 
-Bundled Coreutils and native command-line tools use the [shared command runtime](NATIVE_C.md#shared-runtime-for-bundled-commands) in `/usr/lib64/libcommands1.dynll`. The SDK defaults to a static musl EDOS runtime for Microsoft x64. Both TinyCC compilers embed its headers and archive. Rebuild and reinstall the SDK after changing musl or its port. Rebuild all application objects and libraries when migrating from Newlib. Build just the sample with `cmake --build cmake-build-debug --target HELLO.EXE`. With `BUILD_BUNDLED_APPS=ON`, both boot images include `HELLO.EXE`, `SKETCH.EXE`, `CURSES.EXE`, `DOOM.EXE`, `QUAKE.EXE`, `TCC.EXE` and `DEMO.C` on EFS. Supply your own game data.
+Bundled Coreutils and native command-line tools use the [shared command runtime](NATIVE_C.md#shared-runtime-for-bundled-commands) in `/usr/lib64/libcommands1.dynll`. The SDK defaults to a static musl EDOS runtime for Microsoft x64. Both TinyCC compilers embed its headers and archive. Rebuild and reinstall the SDK after changing musl or its port. Rebuild all application objects and libraries when migrating from Newlib. Build just the sample with `cmake --build cmake-build-debug --target HELLO.EXE`. With `BUILD_BUNDLED_APPS=ON`, the development disk and CD images include `HELLO.EXE`, `SKETCH.EXE`, `CURSES.EXE`, `DOOM.EXE`, `QUAKE.EXE`, `NANO.EXE`, `TCC.EXE` and `DEMO.C` on EFS. Supply your own game data.
 
-Native API version 4 adds [non-blocking key press and release events](NATIVE_C.md#poll-key-presses-and-releases). Programs can also use [monotonic clocks](NATIVE_C.md#measure-elapsed-time), musl file streams on mounted FAT and EFS drives and framebuffer drawing through [`musl-libc/port/efi64dos.h`](https://github.com/EFI64-DOS/musl-libc/blob/main/port/efi64dos.h). Rebuild the kernel, SDK, TinyCC and native applications together for [Ring 3 startup](NATIVE_C.md#startup-and-exit).
+The native API supports [non-blocking key press and release events](NATIVE_C.md#poll-key-presses-and-releases). Programs can also use [monotonic clocks](NATIVE_C.md#measure-elapsed-time), musl file streams on mounted FAT and EFS drives and framebuffer drawing through [`musl-libc/port/efi64dos.h`](https://github.com/EFI64-DOS/musl-libc/blob/main/port/efi64dos.h). Rebuild the kernel, SDK, TinyCC and native applications together for [Ring 3 startup](NATIVE_C.md#startup-and-exit).
 
-For Rust applications, place the Rust port beside `system` with the Rust Git checkout under `rust/upstream`. Enable `-DBUILD_RUST=ON` before building and installing the SDK. Add the installed SDK's `bin` directory to PATH and run `cargo efi64dos build --release` in a Cargo project. The port uses a pinned nightly compiler and supports native threads, TLS, process pipes, EFS file operations, IPv4 networking and the Rust test harness. See `rust/README.md` for prerequisites and `share/doc/efi64dos/rust/examples/hello` in the installed SDK for an example.
+For host cross-compilation, follow the [Rust port instructions](https://github.com/EFI64-DOS/rust) to prepare `rust/upstream`. Enable `-DBUILD_RUST=ON` before building and installing the SDK. Add the installed SDK's `bin` directory to PATH and run `cargo efi64dos build --release` in a Cargo project. The port uses a pinned nightly compiler and supports native threads, TLS, process pipes, EFS file operations, IPv4 networking and the Rust test harness. See `rust/README.md` for prerequisites and `share/doc/efi64dos/rust/examples/hello` in the installed SDK for an example.
 
 ### Developer disk with NASM and Rust commands
 
@@ -204,19 +244,20 @@ The optional `tools-bootdisk` target builds `efi64dos-tools.img` separately from
 See [Writing native C programs](NATIVE_C.md) for examples using `int main(void)` and `int main(int argc, char **argv)`, build instructions, supported musl functions and current limitations.
 
 The Java runtime consists of `/bin/JAVA.EXE` and `/classpath.jar` on EFS. Install both files together. For graphical Java programs, run `gui`, open a terminal with Ctrl-T and run `java -cp /home/alice/classes MyApp` with your own class directory and main class. Each GUI terminal supports one AWT Frame or Swing JFrame. The Nuklear backend draws buttons, checkboxes, labels and Swing progress bars. See the [JamVM port notes](https://github.com/EFI64-DOS/jamvm) for limits.
- Rebuild `bootdisk` or `bootiso` after changing the kernel, applications, boot files or installer.
+
+Rebuild `bootdisk` or `bootiso` after changing the kernel, applications, boot files or installer.
 
 ## Boot volumes and file commands
 
-The firmware loaders pass the EFS volume identifier to the kernel. On the dual-firmware disk, the boot EFS volume becomes `C:` even when other data disks are attached. It contains `KERNEL.EXE`, `/etc/runit/1`, the applications, `classpath.jar` and the installation manifest `INSTALL.LST`. The FAT16 ESP contains only `EFI/BOOT/BOOTX64.EFI` and `blcfg.plist`. On a standalone image it is `D:`. Both loaders resolve the kernel path on EFS with exact spelling. Rebuild old images before using this layout. Avoid attaching duplicate clones of one boot image at the same time.
+The firmware loaders pass the EFS volume identifier to the kernel. On the dual-firmware disk, the boot EFS volume becomes `C:` even when other data disks are attached. It contains `KERNEL.EXE`, `/etc/runit/1`, the applications, optionally `classpath.jar`, and the installation manifest `INSTALL.LST`. The FAT16 ESP contains only `EFI/BOOT/BOOTX64.EFI` and `blcfg.plist`. On a standalone image it is `D:`. Both loaders resolve the kernel path on EFS with exact spelling. Rebuild old images before using this layout. Avoid attaching duplicate clones of one boot image at the same time.
 
 ### GNU Bash and Coreutils
 
 Setup installs Bash, GNU Coreutils and the native system utilities together. Both `/bin/sh.exe` and `/bin/bash.exe` run GNU Bash. The default PATH is `/usr/bin:/bin`. Use `./name` for programs in the working directory. The shell searches for the .exe suffix automatically.
 
-The GNU executables are `arch basename cat dirname echo false head mkdir printenv pwd rmdir sleep touch true tty uname unlink whoami yes`. Bash builtins take precedence. Use `type cat` to inspect command lookup and `/bin/echo.exe --version` for the external command. The port uses the kernel line editor, byte-oriented text and current modification times for touch. It does not include Readline or arbitrary timestamp setting.
+GNU Coreutils includes `arch basename cat dirname echo false head ls mkdir nproc printenv pwd rmdir sleep touch true tty uname unlink whoami yes`. Bash builtins take precedence. Use `type cat` to inspect command lookup and `/bin/echo.exe --version` for the external command. The port uses the kernel line editor, byte-oriented text and current modification times for touch. It does not include Readline or arbitrary timestamp setting.
 
-GNU Awk runs as `awk` or `gawk`. The image also includes GNU sed, a GNU grep subset and the GNU Wget HTTPS subset. Native EFI64-DOS commands provide `ls cp mv rm find clear ps top killall uptime free df du`. The legacy `type.exe` alias runs GNU cat. Bash supplies both `sh` and `bash`. The [GNU tar port](https://github.com/EFI64-DOS/gnu/tree/main/tar) supports GNU and ustar archives and gzip. The image also includes `pax` and `cpio`.
+GNU Awk runs as `awk` or `gawk`. The image also includes GNU sed, a GNU grep subset and the GNU Wget HTTPS subset. Native EFI64-DOS commands provide `cp mv rm find clear ps top killall uptime free df du`. The legacy `type.exe` alias runs GNU cat. Bash supplies both `sh` and `bash`. The [GNU tar port](https://github.com/EFI64-DOS/gnu/tree/main/tar) supports GNU and ustar archives and gzip. The image also includes `pax` and `cpio`.
 
 Use `./program` for an extensionless EDOS file or a script starting with a shebang such as `#!/bin/bash` or `#!/bin/awk -f`. The kernel checks execute access, retains the original arguments and permits four interpreter levels. A root Bash session can also start extensionless DOS MZ executables. PE32+ files still go through the native loader.
 
@@ -244,7 +285,7 @@ The display server starts `EXPLORER.EXE` to manage the desktop and windows.
 Each folder window runs another Explorer process. Notes and Task Manager
 run as `NOTES.EXE` and `TASKMGR.EXE`. All four executables belong in `/bin`. From a GUI terminal, run
 `explorer /bin`, `notes` or `taskmgr` to open a window on the same desktop.
-The first GUI build downloads 18 pinned Chicago95 PNGs into the ignored `gui/upstream/` directory. Setup selects the resulting `/usr/share/Chicago95.icn` by default. Configure with `-DGUI_CHICAGO95=OFF` to skip the downloads and use the original icons.
+The published installer uses built-in icons. For a development build, `-DGUI_CHICAGO95=ON` enables the optional icon pack. Review its [terms](THIRD_PARTY.md) before redistribution.
 
 Click Start or press F10 for shortcuts from `/home/<username>/.start`.
 Ctrl-N opens another Explorer. Each folder opened from Start gets its own
@@ -293,34 +334,33 @@ Setup installs TinyCC and the shell utilities in `/bin`. Run `ps` or `top` to mo
 
 **`killall sleep` signals every matching process on every terminal.** Use `kill %1` to stop just one local job.
 
-Try these commands on a disposable writable disk image.
+Try these Bash commands in your home directory.
 
 ```sh
-dir C:/
-dir D:/
-mkdir C:/DOCS
-copy C:/etc/runit/1 C:/DOCS/START.TXT
-type C:/DOCS/START.TXT
-ren C:/DOCS/START.TXT C:/DOCS/SAVED.TXT
-del C:/DOCS/SAVED.TXT
+ls -l /
+ls /mnt
+mkdir docs
+cp /etc/runit/1 docs/start.txt
+cat docs/start.txt
+mv docs/start.txt docs/saved.txt
 echo hello | cat > /tmp/message
 cat /tmp/message
 ```
 
-Quote paths containing spaces. Copy and rename require a new destination filename. Rename operates within a drive. Use [efsfuse](https://github.com/EFI64-DOS/efs#mount-an-image-with-fuse) with the VM stopped to edit the EFS partition from the host. Back up the image before changing the kernel.
+Quote paths containing spaces. Use [efsfuse](https://github.com/EFI64-DOS/efs#mount-an-image-with-fuse) with the VM stopped to edit the EFS partition from the host. Back up the image before changing the kernel.
 
 ## Run
 
-Boot the generated menu disk alone with SeaBIOS in QEMU.
+For a downloaded ISO, follow [Try the latest installer in QEMU](#try-the-latest-installer-in-qemu). For a local `installer-iso` build, substitute `cmake-build-debug/EFI64DOS-Installer.iso` in both places in the first command.
+
+To explore a development build without installing, boot a temporary snapshot of the `bootdisk` image.
 
 ```sh
-qemu-system-x86_64 -m 512 -vga std -nic user,model=e1000 \
+qemu-system-x86_64 -cpu max -smp 4 -m 3072 -vga std -nic user,model=e1000 \
   -drive format=raw,snapshot=on,file=cmake-build-debug/efi64dos.img
 ```
 
-For UEFI, add `-bios /path/to/OVMF.fd` using your own firmware. Select the DOS prompt and run `hello.exe`. Type a few letters, press `z` to exit, then run `ver` to confirm the shell resumed. Run `sketch.exe` to draw with the keyboard. Press `S` to save and `Q` to quit. Snapshot mode discards changes when QEMU exits. Edit [`boot/blcfg.plist`](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist) and rebuild `bootdisk` to change the kernel path or menu entries. Each entry may run up to four shell commands. Only use trusted kernels and startup commands.
-
-Attach an additional FAT drive with `-drive format=raw,file=fat:rw:qemu/esp` for guest data. It receives a later drive letter. The Windows menu example assumes a separately installed Windows tree and may require changes to its drive paths. No Windows media, product keys or firmware are included.
+Choose **EFI64-DOS prompt** to start runit and Bash. With bundled examples enabled, try `hello.exe` or `sketch.exe`. Snapshot changes disappear when QEMU exits. For UEFI, add `-bios /path/to/OVMF.fd` with your own firmware. Edit [boot/blcfg.plist](https://github.com/EFI64-DOS/boot/blob/main/blcfg.plist) and rebuild the image to change the menu or kernel path.
 
 ### Boot logging
 
@@ -349,28 +389,23 @@ offers [pdpmake](https://github.com/EFI64-DOS/pdpmake) as MAKE.EXE, HELLO, SKETC
 Choose **GCC 17 C and C++ compilers** to install the optional native compiler.
 Setup downloads the compilers from the [GNU package branch](https://github.com/EFI64-DOS/gnu/tree/packages/gcc-17)
 and verifies the names, lengths and contents of all seven EDOS executables using
-the catalog SHA-256 digest. Allow 74 MiB on EFS for gcc, g++, cc, c++, cpp, cc1 and cc1plus in `/bin`. When adding the package to an existing installation, Setup can replace the unmodified C-only GCC and CC1 binaries from package da7129d. Locally modified files are preserved.
+the catalog SHA-256 digest. Allow 74 MiB on EFS for gcc, g++, cc, c++, cpp, cc1 and cc1plus in `/bin`. Setup preserves locally modified files.
 TinyCC is always available offline and handles assembly and
 linking for GCC by default. Select **GNU binutils** independently to download
 [the tools](https://github.com/EFI64-DOS/gnu/tree/packages/binutils) and
 `/usr/lib64/libedoscrt.a` (allow 11 MiB installed). Select both packages to
-use `gcc -fuse-ld=bfd DEMO.C -o /bin/hello.exe` with GNU as and ld.
-Select DEMO.C during installation to include that example.
+use `gcc -fuse-ld=bfd /DEMO.C -o hello.exe` with GNU as and ld.
+Select DEMO.C during installation and compile it from your writable home directory.
 See [guest usage](NATIVE_C.md#using-gcc-inside-efi64-dos).
 
 Space selects a program. For source builds, Enter fetches selected packages from
 GitHub, checks pinned hashes and runs guest TinyCC before the final disk review.
-Online builds require DHCP, DNS, NTP, HTTPS and RDRAND. For a new disposable disk use
+The [QEMU configuration above](#try-the-latest-installer-in-qemu) supplies an emulated Ethernet adapter and RDRAND. Downloads need working DNS, HTTPS and an accurate clock.
 
-```sh
-qemu-img create -f raw disposable.img 128M
-qemu-system-x86_64 -cpu max -m 512 -nic user,model=e1000 -boot order=d \
-  -cdrom cmake-build-debug/EFI64DOS-Installer.iso -drive if=ide,format=raw,file=disposable.img
-```
+### Maintain an installed system
 
-Boot the installed disk and run **`setup`** or **`setup.exe`** from any directory.
-Bash searches `C:/usr/bin` on PATH and launches `/usr/bin/SETUP.EXE`.
-As root, press **U** to check the latest stable GitHub release. Compare the
+Sign in with the administrator account created during installation. Run `sudo /usr/bin/SETUP.EXE`.
+Press **U** to check the latest stable GitHub release. Compare the
 installed and available tags before pressing **D** to download the ISO into
 memory. Setup verifies its size and SHA-256. Close other programs and back
 up your files before typing `update` and pressing **Enter**. Press **R** to
@@ -382,6 +417,8 @@ Press **A** for Add Features without checking for a release.
 Use **Space** to select missing programs and **Enter** to download
 and install them on C:. Existing files are kept. **Q** returns to the shell.
 
+### Customize the package catalog
+
 To change the release menu, edit [packages.json](packages.json). The `media`
 list controls local files. Each binary entry pins its commit, digest and ordered destinations. Refresh
 it using `python3 system/tools/packages.py --pin GCC.EXE 0 /path/to/package-checkout`
@@ -392,6 +429,35 @@ file lists. After reviewing a committed checkout, refresh an archive with
 Publish the pinned commit before shipping the ISO. CMake generates the trusted
 recipes and the initial INSTALL.LST together. Installed systems use that
 release's catalog even if the repository later changes.
+
+### Installing Git and Rust
+
+In text Setup or graphical Custom Setup select Git, rustc or Cargo. The
+installer downloads these packages from GitHub only when selected. Cargo
+also selects Git and rustc. Deselecting a dependency clears Cargo. For
+an existing installation, run SETUP.EXE as an administrator and select
+Add Features. Allow at least 300 MiB of free storage for the full toolchain
+and additional space for projects. Use 3 GiB RAM for native development.
+
+Setup installs the commands in `/usr/bin`, the Rust sysroot under `/usr/lib/rustlib` and the notices in `/usr/share`. After networking is ready, try
+
+```sh
+cargo new demo
+cd demo
+cargo add itoa --git https://github.com/dtolnay/itoa
+cargo run
+cargo run --locked --offline
+```
+
+For maintainers, build the native Rust stage first, then run
+`python3 system/tools/stage_developer.py build/native/stage build/packages`
+with the SDK bin directory on PATH. Use a fresh output folder. Review
+the notices and source revisions, publish the three generated repositories
+as the packages/git, packages/rustc and packages/cargo branches in the Git
+and Rust repositories, then commit the generated packages.json pins before
+building the release. Each numbered archive member maps to exactly one
+catalog destination. The installer verifies the ordered names, sizes and
+contents before writing any package files.
 
 ### Installer release tags
 
@@ -424,28 +490,19 @@ or **R** to reinstall and erase both the selected EFS and its paired ESP.
 service settings, downloaded programs and boot partitions. They require free
 space for temporary copies. See the [maintenance guide](https://github.com/EFI64-DOS/installer#existing-installations).
 
-Fresh installs and reinstalls write boot code and reformat the selected region. Use a new virtual disk for a first installation. Run the following commands with a new filename.
-
-```sh
-cmake --build cmake-build-debug --target bootiso -j4
-qemu-img create -f raw installed.img 128M
-qemu-system-x86_64 -m 512 -boot order=d -cdrom cmake-build-debug/efi64dos.iso \
-  -drive format=raw,if=ide,file=installed.img
-```
+Fresh installs and reinstalls write boot code and reformat the selected region. Use the [disposable QEMU disk](#try-the-latest-installer-in-qemu) for a first installation.
 
 1. Choose **Install EFI64-DOS** or **Graphical Setup (experimental)** from the installation medium’s boot menu. Disk installation is available only through that menu. Graphical Setup offers **Express** for the default components or **Custom** for individual selection. Both require a target disk. The installed disk omits both entries and includes the Setup maintenance program even with bundled apps disabled.
 2. Use **J/K** to select a physical disk by number, capacity, model and serial. Press **Enter**. The running system disk is protected.
    For Linux dual boot, back up the disk and check the unmounted filesystem with `e2fsck -f` from Linux recovery. Select ext2/3/4 and use **R** to set its new size. Use **C** on an unused slot for EFI64-DOS. **N** keeps GRUB first and adds EFI64-DOS to its menu. **Y** saves the existing loader and adds Linux to the EFI64-DOS menu. See [Setup limitations and recovery notes](https://github.com/EFI64-DOS/installer#installing-alongside-linux).
 
-3. On a blank disk the installer chooses **GPT for UEFI** or **MBR for BIOS/CSM**. Check the format shown in the planner. Whole-disk replacement with **W** is disabled on existing GPT disks. Use **N/P** to page through GPT slots. For a partial install, select a partition you can erase with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs at least 24 MiB and a spare slot. Allow 48 MiB or more with Java and the bundled applications. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
+3. On a blank disk the installer chooses **GPT for UEFI** or **MBR for BIOS/CSM**. Check the format shown in the planner. Whole-disk replacement with **W** is disabled on existing GPT disks. Use **N/P** to page through GPT slots. For a partial install, select a partition you can erase with **J/K** and press **I** to split its space into a 16 MiB ESP and EFS. This needs a spare slot and enough space for the selected components. Allow at least 300 MiB of additional storage for Git, rustc and Cargo. Selecting an existing matching EFI64-DOS EFS partition also allows reformatting it and its paired ESP.
 4. To prepare another layout, **D** removes the selected slot from the plan. **C** creates an installation region in an empty slot using the largest aligned gap. Enter its size in MiB, then press **I**. Changes stay in memory until installation. **Q** discards the plan.
 5. Express skips file selection. In Custom or text mode, select files with **J/K** and toggle optional entries with **Space**. In Custom you can also drag the scrollbar and click components. OpenSSL and its two shared libraries are required for downloads and updates. Press **Enter** to review. Edit [installer/INSTALL.LST](https://github.com/EFI64-DOS/installer/blob/main/INSTALL.LST) or set `-DINSTALLER_MANIFEST=/path/to/profile` to customize development images. The installer-only ISO uses [packages.json](packages.json).
-6. Review the target, removed entries and final table. GPT installations update both tables and preserve the existing protective MBR or create one on blank media. MBR installations replace the boot code, active flags and sectors 1–48. Press **Enter** to review two warnings. Verify the disk and acknowledge the risk of data loss without warranty. Each dialog defaults to **No**. Click **Yes** or press **Y** then **Enter** in each to proceed. The installer verifies writes and commits the new partition table last. An interrupted install can leave the disk unusable.
+6. Enter the full name, login name, hostname and password for the first administrator. Review the target, removed entries and final table. GPT installations update both tables and preserve the existing protective MBR or create one on blank media. MBR installations replace the boot code, active flags and sectors 1–48. Press **Enter** to review two warnings. Verify the disk and acknowledge the risk of data loss without warranty. Each dialog defaults to **No**. Click **Yes** or press **Y** then **Enter** in each to proceed. The installer verifies writes and commits the new partition table last. An interrupted install can leave the disk unusable.
 7. After completion, power off, detach the installer medium and boot the target in the same firmware mode. The QEMU examples use legacy BIOS. Use OVMF for both boots to install and boot GPT.
 
-```sh
-qemu-system-x86_64 -m 512 -drive format=raw,if=ide,file=installed.img
-```
+See [Boot the installed system](#boot-the-installed-system) for the QEMU command.
 
 The installer supports 512-byte-sector IDE, AHCI, VirtIO-SCSI and USB mass-storage disks within the kernel's addressing limits. It creates GPT on blank UEFI targets and supports primary MBR partitions. It can [edit existing GPT disks](https://github.com/EFI64-DOS/installer#existing-gpt-disks) with matching standard 128-entry tables. It refuses hybrid MBRs, extended partitions and overlapping layouts. It uses the generated system media's 16 MiB ESP and `C:\INSTALL.LST`, whose first line is the kernel path. Extra personal files on EFS are excluded. After writing starts, restart before using the target.
 
@@ -533,7 +590,7 @@ Use `virtio-scsi-pci` with `scsi-hd` for a writable disk. The separate
 blank writable image, remove `snapshot=on` and give the CD the first boot
 index. Check the selected disk in Setup before confirming.
 
-### Boot from ISO or CD-ROM
+### Boot the development ISO or CD-ROM
 
 Build the El Torito ISO and boot it with a virtual IDE CD-ROM.
 
@@ -549,7 +606,7 @@ For Ventoy, copy the ISO file to its data partition and choose normal boot. The 
 
 ### Startup with runit
 
-The kernel runs the boot menu commands, then starts `/bin/RUNIT.EXE` as PID 1. Move old AUTOEXEC.BAT commands into `/etc/runit/1` using Bash syntax. The kernel no longer reads the batch file. Edit the files under `runit/etc` and rebuild the images, or customize them on an installed writable EFS volume.
+The kernel runs the boot menu commands, then starts `/bin/RUNIT.EXE` as PID 1. Use Bash syntax in `/etc/runit/1` for one-time startup commands. Edit the files under `runit/etc` and rebuild the images, or customize them on an installed writable EFS volume.
 
 1. Stage 1 runs one-time startup commands synchronously.
 2. Stage 2 starts `/bin/RUNSVDIR.EXE /etc/service`. Each service directory contains a shell script named `run`. Keep its program in the foreground using `exec`. The supervisor restarts exited services. Create a file named `down` alongside `run` to stop a service and remove it to enable it again.
@@ -564,33 +621,3 @@ The tty1 service starts login when accounts are configured and a root shell othe
 ## Contributing across repositories
 
 Commit and push changes from the repository that owns the files. For changes spanning multiple repositories, link the related pull requests and describe which revisions to build together. Keep local guest files in `qemu/esp/` and preserve changes to downloaded sources in the owning repository’s patch. See [third-party notices](THIRD_PARTY.md) before distributing binaries.
-
-### Installing Git and Rust
-
-In text Setup or graphical Custom Setup select Git, rustc or Cargo. The
-installer downloads these packages from GitHub only when selected. Cargo
-also selects Git and rustc. Deselecting a dependency clears Cargo. For
-an existing installation, run SETUP.EXE as an administrator and select
-Add Features. Allow at least 300 MiB of free storage for the full toolchain
-and additional space for projects. Use 3 GiB RAM for native development.
-
-The binaries go in /usr/bin, the linker and sysroot support native EFI64-DOS
-programs, and the notices go in /usr/share. After networking is ready, try
-
-```sh
-cargo new demo
-cd demo
-cargo add itoa --git https://github.com/dtolnay/itoa
-cargo run
-cargo run --locked --offline
-```
-
-For maintainers, build the native Rust stage first, then run
-`python3 system/tools/stage_developer.py build/native/stage build/packages`
-with the SDK bin directory on PATH. Use a fresh output folder. Review
-the notices and source revisions, publish the three generated repositories
-as the packages/git, packages/rustc and packages/cargo branches in the Git
-and Rust repositories, then commit the generated packages.json pins before
-building the release. Each numbered archive member maps to exactly one
-catalog destination. The installer verifies the ordered names, sizes and
-contents before writing any package files.
