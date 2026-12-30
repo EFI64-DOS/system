@@ -578,7 +578,10 @@ separate root password if needed. Use `su NAME` to start a login session or
 Setup writes root-owned /etc/passwd, /etc/group and /etc/hostname (0644),
 /etc/shadow and /etc/gshadow (0600), and /etc/sudoers (0440). The kernel
 requires the caller to appear explicitly in the admin member list and
-`%admin ALL=(ALL:ALL) ALL` in sudoers. This is a limited policy parser.
+`%admin ALL=(ALL:ALL) ALL` in sudoers. The limited policy parser also accepts
+`Defaults pwfeedback` and `Defaults !pwfeedback`. Fresh installations enable
+asterisks at the sudo prompt. Existing installations without this setting
+retain hidden input. The setting has no effect on login or su.
 The `hostname` command, Bash, `gethostname()` and `uname -n` read the local
 hostname. Root can persist a change with `hostname NAME` or `sethostname()`.
 

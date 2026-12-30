@@ -35,7 +35,9 @@ qemu-system-x86_64 -cpu max -smp 4 -m 3072 -device virtio-rng-pci \
   -drive file=efi64dos-vm/disk.img,format=raw,if=ide
 ```
 
-Sign in with the account you created. Try `uname -a`, `nproc`, `ls -l /` and `ps`. If you installed the desktop, run `gui` and press **Ctrl+T** to open a terminal. Run `sudo /usr/bin/SETUP.EXE` to add components or check for updates.
+At the boot menu, press **Enter** on **EFI64-DOS prompt**. Sign in with the account you created. Try `uname -a`, `nproc`, `ls -l /` and `ps`.
+
+If you installed the desktop, run `gui` and press **Ctrl+T** to open a terminal. Choose **Start → Exit to shell** to return to Bash. From the console, run `sudo /usr/bin/SETUP.EXE` to add components or check for updates.
 
 [Build from source](#clone-the-workspace) · [Install the SDK](#install-the-userland-sdk) · [Write a native program](NATIVE_C.md) · [Installation and partitioning](#install-efi64-dos)
 
@@ -298,7 +300,7 @@ to launch programs, including background jobs such as `sleep 60 &`. Task
 Manager shows processes across terminals, users, services, CPU, heap and
 network activity. Update the kernel, GUI and musl-linked applications together.
 Drag title bars to move windows and
-the bottom-right grips to resize them. Press Esc to return to Bash.
+the bottom-right grips to resize them. Choose **Start → Exit to shell** to return to Bash.
 
 ### Devices and mounted drives
 
