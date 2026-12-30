@@ -2,6 +2,20 @@
 
 EFI64-DOS is an experimental x86-64 operating system with UEFI and BIOS loaders, GNU Bash, an internal x86 emulator and a userland JamVM runtime with GNU Classpath.
 
+## Screenshots
+
+These QEMU captures show development builds and the 0.1.0 installer and Rust toolchain. Select an image to enlarge it.
+
+| Task Manager | Explorer and terminals |
+| :---: | :---: |
+| [![Task Manager listing open windows](docs/screenshots/desktop-apps.png)](docs/screenshots/desktop-apps.png) | [![Explorer and a terminal running ps](docs/screenshots/explorer-processes.png)](docs/screenshots/explorer-processes.png) |
+| **Display and clock preferences** | **Cargo compiling and running Hello, world!** |
+| [![Display and clock preferences](docs/screenshots/preferences.png)](docs/screenshots/preferences.png) | [![Cargo compiling and running Hello, world!](docs/screenshots/cargo.png)](docs/screenshots/cargo.png) |
+| **SDL3 color demo** | **GLFW orbit demo** |
+| [![SDL3 color demo](docs/screenshots/sdl3.png)](docs/screenshots/sdl3.png) | [![GLFW orbit demo](docs/screenshots/glfw.png)](docs/screenshots/glfw.png) |
+| **Express and Custom Setup** | **Selecting Git, rustc and Cargo** |
+| [![Express and Custom Setup](docs/screenshots/setup-type.png)](docs/screenshots/setup-type.png) | [![Selecting Git, rustc and Cargo](docs/screenshots/components.png)](docs/screenshots/components.png) |
+
 ## Clone the workspace
 
 Clone [EFI64-DOS/efi64-dos](https://github.com/EFI64-DOS/efi64-dos) to get the component repositories at their pinned revisions. Git places them alongside `system/` in the layout CMake expects.
