@@ -18,7 +18,7 @@ inputs = {
     "coreutils": "src COPYING",
     "paxutils": "paxlib COPYING",
     "tar": "src COPYING",
-    "gnulib": ("lib/obstack.in.h lib/filemode.c lib/filevercmp.c lib/mpsort.c lib/human.c lib/hash.c "
+    "gnulib": ("lib/nproc.c lib/nproc.h lib/obstack.in.h lib/filemode.c lib/filevercmp.c lib/mpsort.c lib/human.c lib/hash.c "
                "lib/next-prime.c lib/obstack.c lib/exitfail.c lib/quotearg.c lib/argmatch.c lib/xstrtoumax.c "
                "lib/mbswidth.c lib/nstrftime.c doc/COPYING.LESSERv2 doc/COPYING.LESSERv3 doc/COPYINGv2 doc/COPYINGv3 "
                "lib/basename.c lib/basename-lgpl.c lib/basename-lgpl.h lib/dirname-lgpl.c "
