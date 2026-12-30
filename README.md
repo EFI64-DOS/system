@@ -4,29 +4,23 @@ EFI64-DOS is an experimental x86-64 operating system with UEFI and BIOS loaders,
 
 ## Clone the workspace
 
-The [EFI64-DOS organization](https://github.com/EFI64-DOS) maintains each component in a separate repository. [EFI64-DOS/system](https://github.com/EFI64-DOS/system) contains the combined build and documentation. CMake looks for the other repositories alongside `system/` by directory name.
-
-Run these commands from the directory where you want to create the workspace. The loop skips existing directories.
+Clone [EFI64-DOS/efi64-dos](https://github.com/EFI64-DOS/efi64-dos) to get the component repositories at their pinned revisions. Git places them alongside `system/` in the layout CMake expects.
 
 ```sh
-mkdir -p efi64dos-workspace
-cd efi64dos-workspace
-for repo in system boot runit musl-libc openssl gnu gui legacy shared efs kernel drivers installer net lwip emu2 jamvm Nuklear shadow zlib newlib ncurses qemu test doom quake tinycc; do
-  if [ ! -d "$repo" ]; then
-    git clone "https://github.com/EFI64-DOS/$repo.git" "$repo" || break
-  fi
-done
-if [ ! -d ca-certificates ]; then
-  git clone https://github.com/ebe-forks/ca-certificates.git ca-certificates &&
-    git -C ca-certificates checkout --detach 34b8e19e541b8af4076616b2e170c7a70cdaded0
-fi
+git clone --recurse-submodules https://github.com/EFI64-DOS/efi64-dos.git
+cd efi64-dos
 ```
 
-Install Homebrew `ca-certificates` or pass `-DTLS_ROOTS=/path/to/public.pem` at configure time. Use a current public Mozilla bundle without local additions. The build uses the Debian converter from the checkout above and accepts only certificates present in the configured public bundle. It adds newer roots absent from the Debian snapshot. Run `cmake --build cmake-build-debug --target tls-roots` to regenerate `ca-certificates.crt`.
+Run the [build commands](#build) from `efi64-dos/`. In CLion, open `system/CMakeLists.txt` for the combined build. For a [build without bundled applications](#install-the-userland-sdk), configure with `-DBUILD_BUNDLED_APPS=OFF`. CMake fetches additional third-party sources into each component’s ignored `upstream/` directory.
 
-Run the remaining commands from `efi64dos-workspace/`. In CLion, open `system/CMakeLists.txt` for the combined build. The workspace directory itself does not need a Git repository.
+If you already cloned the umbrella repository without submodules, run `git submodule update --init --recursive` from its root. To update an existing workspace to the latest pinned revisions, run both commands below.
 
-For a [build without bundled applications](#install-the-userland-sdk), omit `test`, `doom` and `quake` from the loop and configure with `-DBUILD_BUNDLED_APPS=OFF`. CMake fetches third-party sources into each component’s ignored `upstream/` directory. The organization repositories are independent checkouts, so `git clone --recursive` on `system` alone will not populate the workspace.
+```sh
+git pull --ff-only
+git submodule update --init --recursive
+```
+
+Install Homebrew `ca-certificates` or pass `-DTLS_ROOTS=/path/to/public.pem` at configure time. Use a current public Mozilla bundle without local additions. The build uses the Debian converter from the pinned `ca-certificates/` submodule and accepts only certificates present in the configured public bundle. It adds newer roots absent from the Debian snapshot. Run `cmake --build cmake-build-debug --target tls-roots` to regenerate `ca-certificates.crt`.
 
 ## Workspace layout
 
