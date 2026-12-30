@@ -5,7 +5,6 @@ wget
 cp
 mv
 rm
-ls
 clear
 ps
 top

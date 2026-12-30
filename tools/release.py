@@ -8,7 +8,7 @@ import sys
 import tarfile
 
 workspace = Path(__file__).resolve().parents[2]
-components = "ca-certificates Nuklear shadow jamvm boot gnu ncurses drivers efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl runit qemu shared system tinycc zlib".split()
+components = "ca-certificates Nuklear shadow sudo jamvm boot gnu ncurses drivers efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl runit qemu shared system tinycc zlib".split()
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
     "gawk": "support missing_d posix COPYING",
@@ -18,7 +18,9 @@ inputs = {
     "coreutils": "src COPYING",
     "paxutils": "paxlib COPYING",
     "tar": "src COPYING",
-    "gnulib": ("doc/COPYING.LESSERv2 doc/COPYING.LESSERv3 doc/COPYINGv2 doc/COPYINGv3 "
+    "gnulib": ("lib/obstack.in.h lib/filemode.c lib/filevercmp.c lib/mpsort.c lib/human.c lib/hash.c "
+               "lib/next-prime.c lib/obstack.c lib/exitfail.c lib/quotearg.c lib/argmatch.c lib/xstrtoumax.c "
+               "lib/mbswidth.c lib/nstrftime.c doc/COPYING.LESSERv2 doc/COPYING.LESSERv3 doc/COPYINGv2 doc/COPYINGv3 "
                "lib/basename.c lib/basename-lgpl.c lib/basename-lgpl.h lib/dirname-lgpl.c "
                "lib/dirname.h lib/filename.h lib/full-read.c lib/full-read.h lib/full-write.c "
                "lib/full-write.h lib/idx.h lib/modechange.c lib/modechange.h lib/safe-read.c "
@@ -27,6 +29,7 @@ inputs = {
     "Nuklear": "nuklear.h LICENSE",
     "runit": "src COPYING",
     "musl-libc": "arch include src tools/mkalltypes.sed COPYRIGHT",
+    "sudo": "plugins/sudoers/find_path.c plugins/sudoers/goodpath.c plugins/sudoers/rationalize.c lib/util/strsplit.c lib/util/basename.c src/exec_common.c LICENSE.md",
     "shadow": "lib src COPYING",
     "jamvm": "src COPYING",
     "ncurses": ".",
@@ -122,7 +125,8 @@ def main():
 
     subprocess.run(["cmake", "-S", system, "-B", build, "-G", "Ninja",
                     f"-DCMAKE_TOOLCHAIN_FILE={system}/x86_64-efi-toolchain.cmake",
-                    f"-DTLS_ROOTS={roots}", "-DBUILD_BUNDLED_APPS=OFF", "-DGUI_CHICAGO95=OFF", *options], check=True)
+                    f"-DTLS_ROOTS={roots}", "-DBUILD_BUNDLED_APPS=OFF", "-DGUI_CHICAGO95=OFF", *options,
+                    "-DEFI64DOS_RELEASE_MEDIA=ON"], check=True)
     # CMake has verified the upstream resizer archive against its pinned hash.
     ext = src / "installer/ext/e2fs.tar.xz"
     shutil.copyfile(build / "installer/ext/e2fs.tar.xz", ext)
@@ -156,12 +160,15 @@ def main():
                  src / "ca-certificates/debian/copyright",
                  src / "jamvm/upstream/COPYING", src / "jamvm/classpath-upstream/LICENSE",
                  src / "jamvm/classpath-upstream/COPYING", src / "Nuklear/upstream/LICENSE",
-                 src / "shadow/upstream/COPYING", src / "runit/upstream/COPYING",
+                 src / "sudo/upstream/LICENSE.md", src / "shadow/upstream/COPYING", src / "runit/upstream/COPYING",
                  src / "musl-libc/upstream/COPYRIGHT", src / "openssl/upstream/LICENSE.txt",
                  src / "openssl/LICENSE.service"])
     notices = b"\n\n".join(p.name.encode() + b"\n" + p.read_bytes() for p in docs)
     files = {"NOTICES.TXT": notices, "SOURCE.TGZ": (out / "SOURCE.TGZ").read_bytes()}
     (out / name).write_bytes(build_iso(volume, RESERVED, files))
+    tag = (build / "installer-tag.txt").read_text().strip()
+    (out / "installer-tag.txt").write_text(tag + "\n")
+    print(f"GitHub tag: {tag}  Asset: {out / name}")
 
 
 if __name__ == "__main__":

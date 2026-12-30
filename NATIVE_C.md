@@ -31,7 +31,7 @@ cmake --build build -j4
 
 Use the absolute staging prefix for `SDK` to build without an administrator install. Start with a fresh build directory when changing toolchains. The installed toolchain locates the adjacent package automatically. The output `build/GREET.EXE` is a native x86-64 EDOS executable for the EFI64-DOS loader. Copy it to a guest FAT or EFS volume while the VM is stopped.
 
-For curses, link `EFI64DOS::ncurses` in place of `EFI64DOS::runtime`. It brings in the runtime automatically. Both targets supply musl and the native ABI flags. The SDK compiles its installed `syscalls.c` once per executable so `target_compile_definitions(GREET.EXE PRIVATE EFI64DOS_HEAP_SIZE=16777216)` selects a 16 MiB heap. Use that setting for both game ports. Keep the platform adapter and upstream source selection in each application's repository.
+For curses, link `EFI64DOS::ncurses` in place of `EFI64DOS::runtime`. It brings in the runtime automatically. Both targets supply musl and the native ABI flags. The SDK compiles its installed `syscalls.c` once per executable so `target_compile_definitions(GREET.EXE PRIVATE EFI64DOS_HEAP_SIZE=16777216)` caps the heap at 16 MiB. Use that setting for both game ports. Keep the platform adapter and upstream source selection in each application's repository.
 
 ## Run your first program
 
@@ -162,7 +162,7 @@ CMake fetches DoomGeneric during initial configuration. To build the port, run `
 The framebuffer console interprets ANSI escape sequences written to stdout or stderr. Sequences may span multiple writes. Flush buffered output before waiting for input.
 
 ```c
-printf("\x1b2J\x1b[H\x1b[1;36mReady\x1b[0m");
+printf("\x1b[2J\x1b[H\x1b[1;36mReady\x1b[0m");
 fflush(stdout);
 ```
 
@@ -178,7 +178,18 @@ Each command below starts with `ESC [` (in C, `"\x1b["`). Coordinates start at 1
 | `0m`, `1m`, `22m`, `7m`, `27m` | Reset attributes, enable or disable bright text, enable or disable reverse video. |
 | `30m`–`37m`, `40m`–`47m` | Set foreground or background. Bright variants use 90–97 and 100–107. Use 39 or 49 for defaults. |
 
-The console supports 16 colors. It defers wrapping at the right margin until the next printable character so drawing the bottom-right corner does not scroll the screen.
+The framebuffer and GUI terminals support 256 indexed colors and 24-bit RGB.
+Use `38;5;Nm` or `48;5;Nm` for indexed foreground or background, and
+`38;2;R;G;Bm` or `48;2;R;G;Bm` for RGB. Components range from 0 to 255.
+Use `0m` to restore defaults.
+
+Native launches and login sessions advertise `TERM=edos-256color` and
+`COLORTERM=truecolor`. Check `isatty(STDOUT_FILENO)` before emitting color
+automatically. Both `ls` and `grep` default to color on a terminal, respect
+a nonempty `NO_COLOR` or `TERM=dumb`, and accept `--color=never` and
+`--color=always`. Pipes and redirected files get plain output by default.
+
+The console defers wrapping at the right margin until the next printable character so drawing the bottom-right corner does not scroll the screen.
 
 ## Build a curses application
 
@@ -189,7 +200,7 @@ add_executable(CURSES.EXE test/src/curses.c)
 target_link_libraries(CURSES.EXE PRIVATE EFI64DOS::ncurses)
 ```
 
-The `ncurses` target exports the header directory and uses the same musl clock definitions as native applications. The embedded ANSI profile supports eight colors, keypad navigation and cursor visibility without a terminfo database. Recompile existing applications with the new header and library. Mouse input and palette changes are unavailable.
+The `ncurses` target exports the header directory and uses the same musl clock definitions as native applications. The embedded ANSI profile supports 256 colors and 256 color pairs, keypad navigation and cursor visibility without a terminfo database. Recompile existing applications with the new header and library. Mouse input and palette changes are unavailable.
 
 ## Measure elapsed time
 
@@ -222,7 +233,7 @@ int main(void) {
 - `clock_gettime` returns 0 on success and −1 on error. Unsupported clock IDs set `errno` to `EINVAL`. A null time output sets `EFAULT`. The nanosecond field ranges from 0 through 999,999,999.
 - `clock_getres(CLOCK_MONOTONIC, &res)` reports the nominal tick resolution. Actual accuracy depends on the timestamp counter. The kernel uses CPU or hypervisor frequency information, then tries PIT channel 2. If neither works, it prints a warning and assumes 1 GHz. Durations can be inaccurate on that fallback.
 - `nanosleep` takes relative seconds and nanoseconds. `usleep` from `<unistd.h>` takes microseconds. Both yield to other runnable threads while waiting and may return later than requested.
-- `CLOCK_REALTIME` and `gettimeofday` start at 2026-01-01 00:00:00 UTC plus uptime. A successful [ntp command](README.md#network-time) steps the shared wall clock to the sampled UTC time. This also affects musl `time(NULL)`. Use `CLOCK_MONOTONIC` for intervals across a clock adjustment.
+- `CLOCK_REALTIME` and `gettimeofday` use the hardware clock interpreted as UTC plus the offset in `/etc/preferences.conf`. If the RTC is unavailable, the fallback is 2026-01-01 UTC plus uptime. A successful [ntp command](README.md#network-time) steps the shared wall clock to the sampled UTC time. This also affects musl `time(NULL)`. Use `CLOCK_MONOTONIC` for intervals across a clock adjustment.
 
 ## Read and write FAT and EFS files
 
@@ -398,16 +409,115 @@ the updated runtime for these interfaces.
 ## Device files
 
 Use `open`, `read`, `write`, `close` or musl streams with these paths.
-They are character devices. Seeking fails with `ESPIPE`. The kernel
+They are character devices. Only `/dev/fb0` supports seeking. The kernel
 reserves `/dev` and `/mnt` as virtual directories on C:.
 
 | Path | Behavior |
 | --- | --- |
+| `/dev/fb0` | Read, write, seek or map the calling virtual terminal's 32-bit framebuffer. |
+| `/dev/dri/card0` | Query the software display driver and current display mode with `ioctl`. |
 | `/dev/null` | Reads return EOF. Writes are discarded. |
 | `/dev/zero` | Reads fill the buffer with zeroes. Writes are discarded. |
 | `/dev/random`, `/dev/urandom` | Both read RDRAND output in chunks of up to 4096 bytes. Writes are discarded. |
 | `/dev/tty` | Opens the calling process's terminal even with redirected standard input. |
 | `/dev/tty1` through `/dev/tty12` | Write to a specific terminal without switching keyboard focus. Reading another session's input fails with `EIO`. |
+
+### Loadable character drivers
+
+Only load trusted code. A `.kd` runs with kernel privileges and has no fault
+isolation or signature verification. Both real and effective UID must be zero
+to insert or remove a driver. The sample in
+[kernel/tests/kdtest.c](https://github.com/EFI64-DOS/kernel/blob/main/tests/kdtest.c)
+implements a two-page memory device.
+
+Build from a guest shell with the updated TinyCC, then load and unload it.
+
+```sh
+tcc -kd kdtest.c -o /tmp/kdtest.kd
+insmod /tmp/kdtest.kd
+ls /dev
+rmmod kdtest
+```
+
+The SDK also provides `edos-tcc -kd` and a CMake helper for freestanding C.
+
+```cmake
+cmake_minimum_required(VERSION 3.22)
+project(example C)
+find_package(efi64dos CONFIG REQUIRED)
+efi64dos_add_driver(kdtest kdtest.c)
+```
+
+The linker selects the `edos_driver` entry point and emits a relocatable
+EDOS image with the driver flag. There is no user startup, libc or dynamic
+import resolution. The kernel identifies modules by case-insensitive
+filename without the final `.kd`. Names may have up to 55 ASCII letters,
+digits, dots, hyphens or underscores and cannot start with a dot.
+
+```c
+#include <driver.h>
+#include <errno.h>
+
+static ssize_t empty_read(void *priv, void *buf, size_t n, off_t at) {
+    return 0;
+}
+static const edos_dev_ops_t ops = { .read = empty_read };
+
+int edos_driver(const edos_driver_api_t *api, int action) {
+    if (api->abi != EDOS_DRIVER_ABI) return -EINVAL;
+    if (action == EDOS_DRIVER_LOAD)
+        return api->register_device(api->owner, "empty", &ops, NULL);
+    return api->unregister_device(api->owner, "empty");
+}
+```
+
+- Register a single name or `/dev/name` during load. The kernel copies the
+  operations table. The driver owns the shared `priv` pointer. Nodes are
+  character devices with mode 0666. Built-in names and the prefixes
+  `tty` and `fb` are reserved.
+- Return zero for success from initialization, open and close. Return a byte
+  count from read and write, a readiness mask from poll, or a nonnegative
+  result from ioctl. Errors are negative errno values. The kernel maintains
+  a shared 64-bit offset per open description. Seeking supports `SEEK_SET`
+  and `SEEK_CUR`. Callbacks run synchronously and must not block.
+- Use `_IO` for requests without data. Use `_IOR`, `_IOW` or `_IOWR` for flat
+  argument records. Match the complete request number before accessing
+  the buffer. Never follow embedded user pointers or retain an I/O buffer.
+- Allocate shared storage with `api->alloc_pages(api->owner, bytes)` during
+  load. Return a page-aligned address within that storage from mmap, or
+  NULL on failure. Only shared, non-executable mappings are supported.
+  Reserve entire pages for public data, including the final partial page.
+- Unloading returns `EBUSY` until all open descriptions, duplicates and
+  mappings have been released across processes. Close runs once at final
+  release. Unload is a final notification. The kernel removes leftover
+  nodes and frees the module's pages on unload or failed initialization.
+- Limits are 16 drivers, 64 dynamic nodes total, a 4 MiB image per driver
+  and 16 allocations totaling at most 16 MiB per driver.
+
+### Display devices
+
+The current driver exposes one display, numbered zero. The nodes are
+created at boot when a supported linear framebuffer is available.
+Opening either from a text-only window terminal fails with `ENODEV`.
+
+Include `<sys/ioctl.h>` and `<linux/fb.h>`. On either descriptor, use
+`FBIOGET_VSCREENINFO` for resolution and channel bit offsets and
+`FBIOGET_FSCREENINFO` for byte pitch and buffer length. Use
+`fix.line_length` for the distance between rows, including padding.
+Physical addresses are withheld.
+
+Open `/dev/fb0` with `O_RDWR` and use
+`mmap(NULL, fix.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0)`.
+The mapped pixels are shared with the SDK drawing functions. Closing
+the descriptor leaves the mapping valid until `munmap` or process exit.
+Offsets must be page aligned. Private and executable mappings are rejected.
+
+Include `<drm/drm.h>` for `DRM_IOCTL_VERSION` and `DRM_IOCTL_GET_CAP`
+on `/dev/dri/card0`. The driver reports zero for `DRM_CAP_DUMB_BUFFER`.
+Applications requiring DRM modesetting, GPU rendering or buffer allocation
+need a framebuffer fallback. Unsupported requests return `ENOTTY`.
+
+### Terminal devices
 
 Windowed consoles use private tty numbers 13 through 20. A program can
 open its own terminal by name or through `/dev/tty`. Rebuild against the
@@ -459,7 +569,20 @@ framebuffer and kernel allocations. Shared CoW pages count in each process. The 
 
 ## Accounts and EFS permissions
 
-The first boot of an unconfigured volume opens a root shell. On a writable
+Fresh Setup installations start at a login prompt. The first user belongs to
+`admin`. Use `sudo command` with your own password, or `sudo -i` for a root
+shell. Direct root login starts locked. Use `sudo passwd root` to assign a
+separate root password if needed. Use `su NAME` to start a login session or
+`su NAME -c 'command'` to run one shell command as that user.
+
+Setup writes root-owned /etc/passwd, /etc/group and /etc/hostname (0644),
+/etc/shadow and /etc/gshadow (0600), and /etc/sudoers (0440). The kernel
+requires the caller to appear explicitly in the admin member list and
+`%admin ALL=(ALL:ALL) ALL` in sudoers. This is a limited policy parser.
+The `hostname` command, Bash, `gethostname()` and `uname -n` read the local
+hostname. Root can persist a change with `hostname NAME` or `sethostname()`.
+
+The first boot of an unconfigured development volume opens a root shell. On a writable
 EFS installation, create the root password before creating other accounts.
 Use a CPU with RDRAND, such as QEMU `-cpu max`, for password salt generation.
 Enter passwords at the prompts. They are never command arguments.
@@ -499,7 +622,7 @@ immutable inodes remain protected. Non-root access to FAT is read-only.
 The kernel restricts clock changes, reboot, network configuration,
 installer disk operations and cross-user signals to root.
 
-This is an experimental single-CPU system. Use disposable credentials. Boot scripts,
+This system is experimental. Use disposable credentials. Boot scripts,
 the boot medium and programs with access to the same terminal remain
 trusted.
 
@@ -618,6 +741,54 @@ and writeback stops at EOF. Separate opens have independent caches.
 Dynamic truncation, cache invalidation across opens and Linux SIGBUS
 semantics beyond EOF remain unsupported.
 
+### POSIX threads
+
+Use `<pthread.h>` and link `EFI64DOS::runtime`. There is no separate
+libpthread. Each new thread normally gets a 1 MiB stack with a 4 KiB guard.
+Use `pthread_attr_setstacksize` to choose a smaller stack. Join threads
+to reclaim their stacks immediately. Detached stacks are reclaimed on
+a subsequent create or detach once the kernel clears the TID.
+
+```c
+#include <pthread.h>
+#include <stdio.h>
+
+static _Thread_local int value = 1;
+static void *worker(void *out) {
+    *(int *)out = ++value;
+    return NULL;
+}
+int main(void) {
+    pthread_t thread;
+    int result;
+    if (pthread_create(&thread, NULL, worker, &result)) return 1;
+    if (pthread_join(thread, NULL)) return 1;
+    printf("main=%d worker=%d\n", value, result);
+    return 0;
+}
+```
+
+Use the SDK Clang flags for compiler TLS. User code must leave FS under
+runtime control. Private robust mutexes support owner recovery on normal
+pthread exit. Deferred cancellation works at explicit checks, joins and
+condition waits. Asynchronous cancellation, priority inheritance and
+priority ceilings are unsupported. CPU clocks are sampled at 250 Hz.
+### Logical CPUs and instruction sets
+
+On homogeneous x86-64 systems with xAPIC, up to 32 logical CPUs can run
+user code concurrently across processes and pthreads. CPU 0 also runs all
+kernel services. Other CPUs pause during system calls and fault handling,
+so compute-heavy work benefits most. Affinity masks must include CPU 0.
+Systems without supported secondary CPUs use time slicing on CPU 0.
+
+Use `sched_getaffinity(0, sizeof set, &set)` and `CPU_COUNT(&set)` to size a
+worker pool. `sysconf(_SC_NPROCESSORS_ONLN)` reports online CPUs and
+`_SC_NPROCESSORS_CONF` includes detected CPUs beyond the scheduler limit.
+Read `/proc/cpuinfo` for logical and APIC IDs and boot CPU feature flags.
+Where RDTSCP is available, TSC_AUX holds the logical CPU index. The kernel
+preserves YMM state when AVX is enabled. Check CPUID and XGETBV before
+using AVX or AVX2 in portable binaries. AVX-512 state is unsupported.
+
 ### Waiting and thread startup
 
 `poll` uses milliseconds, including zero for a probe and negative values
@@ -650,9 +821,9 @@ Ordinary calls outside a handler fail with `EINVAL`.
 The static musl port uses EDOS startup, Microsoft x64 calls, 32-bit long,
 64-bit pointers and 16-bit wchar_t. It implements the functionality needed
 by the bundled programs. The upstream headers also declare functions outside
-this profile. There is no dynamic loader, Linux syscall ABI or musl pthread
-runtime. Raw clone threads share errno, stream state and the heap. Serialize
-access to libc from these threads. JamVM uses its own fibers.
+this profile. Use pthread_create for kernel-scheduled threads. The SDK
+uses Clang emulated TLS, backed by a per-thread FS pointer, and provides
+thread-local errno and pthread keys. Avoid mixing raw clone with pthreads. JamVM uses its own fibers.
 The native ABI uses RAX for the operation and result, R10/RDX/R8 for
 arguments and SYS_ERROR for errors. See `musl-libc/runtime/native.c` and
 `test/src/native.c` for the request layouts and a working thread example.
@@ -666,7 +837,7 @@ arguments and SYS_ERROR for errors. See `musl-libc/runtime/native.c` and
 | Computation | Use ordinary C arithmetic, arrays, structs, string operations and memory buffers. The build links the musl runtime including math. Individual library functions can still depend on missing platform services. |
 | Heap | `malloc`, `calloc`, `realloc` and `free` share a default 1 MiB arena with musl, including its stream buffers. Check for `NULL` and leave room for allocator overhead. |
 | Files | musl streams use the kernel file table. `stat`, `fstat` and `mkdir` are available. FAT ignores the permission mode passed to `mkdir`. `unlink`, `rmdir` and `rename` operate on mounted volumes. `link` reports `ENOSYS`. |
-| Time | [Clock functions](#measure-elapsed-time) support elapsed time and delays. UTC is synthetic until a successful `ntp` query. `times` still reports `ENOSYS`. |
+| Time | [Clock functions](#measure-elapsed-time) support elapsed time and delays. Preferences and `ntp` can adjust UTC. `times` still reports `ENOSYS`. |
 | Processes | [Fork, exec, wait and pipes](#processes-and-pipes) are available. [Terminal signals](#terminal-signals) are supported. Use `kill` to signal a process or group. |
 | Other devices | See [native threads](#memory-readiness-and-native-threads) for the low-level thread API. |
 | Nonlocal jumps | Avoid `setjmp` and `longjmp`. The installed x86-64 assembly uses a different calling convention from native EFI64-DOS programs. |
@@ -682,7 +853,7 @@ target_link_libraries(GREET.EXE PRIVATE EFI64DOS::runtime)
 
 Run `cmake --build cmake-build-debug --target GREET.EXE -j4`. Copy `cmake-build-debug/GREET.EXE` to a FAT or EFS volume visible to the guest while the VM is stopped. From that directory, run `greet.exe Ada Lin`. The default boot images package the bundled native applications on EFS. Adding a CMake target alone does not put it on that image.
 
-To request a 4 MiB heap for this executable, set the definition on its CMake target and rebuild. Each program compiles its own copy of the syscall implementation.
+To impose a 4 MiB heap limit for this executable, set the definition on its CMake target and rebuild. Each program compiles its own copy of the syscall implementation.
 
 ```cmake
 target_compile_definitions(GREET.EXE PRIVATE EFI64DOS_HEAP_SIZE=4194304)
@@ -702,7 +873,7 @@ Return 0 for success and a positive value for an error. Use `echo $?` to inspect
 
 EDOS and compatible PE32+ programs execute at CPL 3 with a private page table, stack, heap and argument copy. musl issues SYSCALL. An invalid user memory access terminates the process with SIGSEGV. Ring 3 processes are time-sliced. They share the filesystem and the console and framebuffer of their own terminal. Use trusted programs in a disposable VM.
 
-Rebuild the kernel, TinyCC, SDK and apps together. The loader rejects older EDOS files without the page-aligned code boundary (status −2). The runtime supports one contiguous musl heap of up to 32 MiB including alignment overhead. See the [kernel notes](https://github.com/EFI64-DOS/kernel#native-process-isolation) for the calling convention and current limits.
+Rebuild the kernel, TinyCC, SDK and apps together. The loader rejects older EDOS files without the page-aligned code boundary (status −2). The runtime supports one contiguous musl heap that grows on demand within a 64 GiB virtual range, subject to physical memory and any explicit EFI64DOS_HEAP_SIZE override. See the [kernel notes](https://github.com/EFI64-DOS/kernel#native-process-isolation) for the calling convention and current limits.
 
 ### Guest SDK paths
 
@@ -750,7 +921,7 @@ TinyCC is still available on both the host and EFI64-DOS.
 
 ### Using GCC inside EFI64-DOS
 
-Run `setup` and select **GCC 17 C compiler** to download GCC alongside TinyCC.
+Run `setup` and select **GCC 17 C and C++ compilers** to download GCC alongside TinyCC.
 For a developer image, build the optional `gcc-bootdisk` target with `EFI64DOS_BUILD_GCC=ON`
 and a space-free `EFI64DOS_GCC_WORK` directory. See the GNU repository's
 README for the host prerequisites. Boot `efi64dos-gcc.img` to use
@@ -775,8 +946,10 @@ gcc -fuse-ld=bfd /tmp/demo.o -o /bin/hello.exe
 hello.exe
 ```
 
-GCC compiles C code in the guest. TinyCC assembles and links by default.
-Use one C source per compilation and link multiple objects in a separate
+Use `g++ hello.cpp -o hello.exe` for freestanding C++ in the guest.
+The package includes cc, cpp, c++ and both compiler frontends. It does
+not include libstdc++, exceptions or RTTI. TinyCC assembles and links by default.
+Use one source per compilation and link multiple objects in a separate
 invocation. This port supports a subset of GCC options and GAS assembly.
 
 ### Native shared libraries

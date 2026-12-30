@@ -27,6 +27,15 @@ def pin(source, directory):
     source.update(revision=rev, sha256=digest.hexdigest())
 
 
+developer = {"git.exe": "git", "rustc.exe": "rust", "cargo.exe": "rust"}
+
+
+def members(target, outputs):
+    # A codeload tar header has only 100 bytes including the repository prefix.
+    return [f"f{i:02d}" if target in developer else Path(path).name
+            for i, path in enumerate(outputs)]
+
+
 def generate(catalog, output):
     profile = catalog["media"].copy()
     require(profile.count("! Userland") == 1, "Userland must be required")
@@ -39,7 +48,7 @@ def generate(catalog, output):
     rows = []
     destinations = set()
     for target, recipe in catalog["downloads"].items():
-        require(re.fullmatch(r"[A-Z0-9_-]{1,51}\.EXE", target), target)
+        require(target in developer or re.fullmatch(r"[A-Z0-9_-]{1,51}\.EXE", target), target)
         directory = recipe.get("directory", "/bin")
         require(directory in ("/bin", "/usr/bin"), target)
         path = directory + "/" + target
@@ -47,19 +56,33 @@ def generate(catalog, output):
         if "binary" in recipe:
             binary = recipe["binary"]
             rev, digest = binary["revision"], binary["sha256"]
-            require(target in ("GCC.EXE", "LD.EXE") and binary["repo"] == "EFI64-DOS/gnu", target)
+            repo = binary["repo"]
+            require(target in (*developer, "GCC.EXE", "LD.EXE") and
+                    repo == "EFI64-DOS/" + developer.get(target, "gnu"), target)
             require(re.fullmatch("[a-f0-9]{40}", rev) and re.fullmatch("[a-f0-9]{64}", digest), target)
             outputs = binary["files"]
-            require(1 <= len(outputs) <= 12 and outputs[-1] == path, target)
+            require(1 <= len(outputs) <= 48 and outputs[-1] == path, target)
+            allowed = {
+                "git.exe": {"/usr/bin/git.exe", "/usr/bin/git-remote-https.exe", "/usr/share/GIT-LICENSE.txt"},
+                "rustc.exe": {"/usr/bin/rustc.exe", "/usr/bin/efi64dos-rust-link.exe", "/usr/share/RUST-LICENSE.txt"},
+                "cargo.exe": {"/usr/bin/cargo.exe", "/usr/share/CARGO-LICENSE.txt"},
+            }
+            if target in developer:
+                require(allowed[target].issubset(outputs), target)
             for dest in outputs:
-                require(re.fullmatch(r"/bin/[A-Z0-9_-]{1,51}\.EXE", dest)
-                        or dest == "/usr/lib64/libedoscrt.a", dest)
+                if target in developer:
+                    require(dest in allowed[target] or (target == "rustc.exe" and re.fullmatch(
+                        r"/usr/lib/rustlib/x86_64-unknown-efi64dos/(?:lib/)?[A-Za-z0-9_-]+[.](?:a|obj|json|rlib|rmeta)", dest)), dest)
+                    require(len(Path(dest).name) <= 55, dest)
+                else:
+                    require(re.fullmatch(r"/bin/[A-Z0-9_+-]{1,51}\.EXE", dest)
+                            or dest == "/usr/lib64/libedoscrt.a", dest)
                 require(dest not in destinations, dest)
                 destinations.add(dest)
-            names = " ".join(Path(f).name for f in outputs) + " "
+            names = " ".join(members(target, outputs)) + " "
             paths = ", ".join(map(json.dumps, outputs))
-            rows.append('    {"%s", 0, 0, {NULL}, {{"EFI64-DOS/gnu", "%s", "%s", "%s"}}, %d, {%s}},'
-                        % (path, rev, digest, names, len(outputs), paths))
+            rows.append('    {"%s", 0, 0, {NULL}, {{"%s", "%s", "%s", "%s"}}, %d, {%s}},'
+                        % (path, repo, rev, digest, names, len(outputs), paths))
             continue
         freestanding = recipe.get("freestanding", False)
         require(type(freestanding) is bool and not (freestanding and recipe["curses"]), target)
@@ -86,7 +109,7 @@ def generate(catalog, output):
             rows.append('         ' + json.dumps(" ".join(paths) + " ") + '},')
         require(len(files) <= 320 and any(f.endswith(".c") for f in files), target)
         rows.append("    }},")
-    require(rows and len(profile) <= 44, "expected downloads and at most 44 menu entries")
+    require(rows and len(profile) <= 58, "expected downloads and at most 58 menu entries")
     output.mkdir(exist_ok=True, parents=True)
     for name, lines in (("packages.inc", rows), ("NETWORK.LST", profile)):
         path = output / name
@@ -108,7 +131,7 @@ if __name__ == "__main__":
         if "binary" in recipe:
             require(index == "0", target)
             binary = recipe["binary"]
-            source = dict(binary, files=[Path(f).name for f in binary["files"]])
+            source = dict(binary, files=members(target, binary["files"]))
             pin(source, folder)
             binary.update(revision=source["revision"], sha256=source["sha256"])
         else:

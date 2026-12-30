@@ -5,10 +5,13 @@
     "+ /bin/OPENSSL.EXE",
     "+ /bin/JAVA.EXE",
     "+ /classpath.jar",
+    "! /bin/INSMOD.EXE",
+    "! /bin/RMMOD.EXE",
     "! /bin/DMESG.EXE",
     "! /bin/LOGIN.EXE",
     "! /bin/PASSWD.EXE",
     "! /bin/SU.EXE",
+    "! /bin/SUDO.EXE",
     "! /bin/CHPASSWD.EXE",
     "! /bin/USERADD.EXE",
     "! /bin/CHAGE.EXE",
@@ -16,6 +19,7 @@
     "+ /bin/EXPLORER.EXE",
     "+ /bin/NOTES.EXE",
     "+ /bin/TASKMGR.EXE",
+    "+ /bin/PREFS.EXE",
     "?+ /usr/share/Chicago95.icn",
     "! /bin/TCC.EXE",
     "! /etc/ssl/certs/ca-certificates.crt",
@@ -472,10 +476,15 @@
     "GCC.EXE": {
       "binary": {
         "repo": "EFI64-DOS/gnu",
-        "revision": "da7129d39300dc79082b2e4c4dd4edef9bc85b54",
-        "sha256": "79937b0f9468551c6d5650339992ceaee54822b2fb008c7d50c7e73526052a29",
+        "revision": "86f9110a5662ba711d2af9b0bde7933cd654e01a",
+        "sha256": "604287d94574c83c026f3ae3d716c86b6f681759b4a44fca6798f16c886b062c",
         "files": [
           "/bin/CC1.EXE",
+          "/bin/CC1PLUS.EXE",
+          "/bin/CC.EXE",
+          "/bin/CPP.EXE",
+          "/bin/G++.EXE",
+          "/bin/C++.EXE",
           "/bin/GCC.EXE"
         ]
       }
@@ -498,6 +507,81 @@
         ],
         "revision": "ace93ed0df57e33a3ca44baf90af5e93b4923042",
         "sha256": "da3732402e98d73219df0a498ebd73c61ecc6f38b9380ca28855d532c7c5b205"
+      }
+    },
+    "git.exe": {
+      "directory": "/usr/bin",
+      "binary": {
+        "repo": "EFI64-DOS/git",
+        "files": [
+          "/usr/share/GIT-LICENSE.txt",
+          "/usr/bin/git-remote-https.exe",
+          "/usr/bin/git.exe"
+        ],
+        "revision": "abd61ee9fc8a941e8afca1ba97631858c45560e1",
+        "sha256": "d518cafe5ffc592f2bbc37183acabac0b6e93d935e458cb684090d25c735c69a"
+      }
+    },
+    "rustc.exe": {
+      "directory": "/usr/bin",
+      "binary": {
+        "repo": "EFI64-DOS/rust",
+        "files": [
+          "/usr/share/RUST-LICENSE.txt",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/glue.obj",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/liballoc-7364d4723c54de1d.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/liballoc-7364d4723c54de1d.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libcfg_if-e683a66561551e06.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libcfg_if-e683a66561551e06.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libcompiler_builtins-92ccce6039fcc071.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libcompiler_builtins-92ccce6039fcc071.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libcore-cc59257fe6396f81.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libcore-cc59257fe6396f81.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libgetopts-e445d0115a0b4867.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libgetopts-e445d0115a0b4867.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libhashbrown-9f9e5fd9c2aacca2.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libhashbrown-9f9e5fd9c2aacca2.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/liblibc-3a01dc76794d768c.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/liblibc-3a01dc76794d768c.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libpanic_abort-0652be1f8703b22c.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libpanic_abort-0652be1f8703b22c.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/librustc_demangle-0acfdd9accaf0d35.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/librustc_demangle-0acfdd9accaf0d35.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/librustc_std_workspace_alloc-c57f4137a948eaa4.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/librustc_std_workspace_alloc-c57f4137a948eaa4.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/librustc_std_workspace_core-d3fb5884598b98ff.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/librustc_std_workspace_core-d3fb5884598b98ff.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/librustc_std_workspace_std-1b9762093b93a9b7.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/librustc_std_workspace_std-1b9762093b93a9b7.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libstd-178c467f228c16d6.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libstd-178c467f228c16d6.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libstd_detect-a882d1b47d7a3928.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libstd_detect-a882d1b47d7a3928.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libtest-b4ab77ce7b41d3c3.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libtest-b4ab77ce7b41d3c3.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libunwind-17e0c5b988bc0f02.rlib",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/lib/libunwind-17e0c5b988bc0f02.rmeta",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/libedosbuiltins.a",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/libefi64dos_musl.a",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/syscalls.obj",
+          "/usr/lib/rustlib/x86_64-unknown-efi64dos/x86_64-unknown-efi64dos.json",
+          "/usr/bin/efi64dos-rust-link.exe",
+          "/usr/bin/rustc.exe"
+        ],
+        "revision": "518abff498db57d20aa42584c75a311a99c0282d",
+        "sha256": "488bc14fa33341a0e415b3999e01c1089998e36a731457c0edbedd0297c7134e"
+      }
+    },
+    "cargo.exe": {
+      "directory": "/usr/bin",
+      "binary": {
+        "repo": "EFI64-DOS/rust",
+        "files": [
+          "/usr/share/CARGO-LICENSE.txt",
+          "/usr/bin/cargo.exe"
+        ],
+        "revision": "099c0eab7d521e796ea0bb5169d3a5ab4c13be54",
+        "sha256": "8b2b8008c3189c857d42a7ad8b3e6f7bebeb489fbd63d2a1268d6a417096d447"
       }
     }
   }

@@ -20,3 +20,20 @@ if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
         endif()
     endforeach()
 endif()
+
+# A driver is freestanding. Never link userland startup or libc into it.
+function(efi64dos_add_driver target)
+    add_executable(${target} ${ARGN})
+    set_target_properties(${target} PROPERTIES SUFFIX ".kd")
+    target_include_directories(${target} PRIVATE "${efi64dos_MUSL_INCLUDE}")
+    target_compile_options(${target} PRIVATE $<$<C_COMPILER_ID:Clang>:--target=x86_64-unknown-windows> -ffreestanding -fno-builtin -fno-stack-protector
+        -mno-red-zone -mno-stack-arg-probe -mgeneral-regs-only -nostdinc -U_WIN32 -U_WIN64)
+    target_link_options(${target} PRIVATE -kd)
+endfunction()
+
+if(TARGET EFI64DOS::SDL3 AND NOT TARGET SDL3::SDL3)
+    add_library(SDL3::SDL3 ALIAS EFI64DOS::SDL3)
+endif()
+if(TARGET EFI64DOS::glfw AND NOT TARGET glfw)
+    add_library(glfw ALIAS EFI64DOS::glfw)
+endif()

@@ -43,6 +43,7 @@ Install Homebrew `ca-certificates` or pass `-DTLS_ROOTS=/path/to/public.pem` at 
 | [runit](https://github.com/EFI64-DOS/runit) | PID 1, service supervisor and boot scripts |
 | [musl-libc](https://github.com/EFI64-DOS/musl-libc) | Static C runtime for EDOS programs and init |
 | [openssl](https://github.com/EFI64-DOS/openssl) | Ring 3 OpenSSL HTTPS service |
+| `sudo/` | Native sudo frontend and upstream command resolution and execution |
 | [shadow](https://github.com/EFI64-DOS/shadow) | Shadow account parsers, PAM support and account utilities |
 | [jamvm](https://github.com/EFI64-DOS/jamvm) | Java interpreter, GNU Classpath build and AWT peers for GUI.EXE |
 | [zlib](https://github.com/EFI64-DOS/zlib) | Compression routines linked into the kernel |
@@ -74,6 +75,23 @@ cmake --build cmake-build-debug --target bootdisk legacy -j4
 During configuration each dependency's `CMakeLists.txt` passes a pinned revision and any local patch to [the fetch helper](cmake/Dependencies.cmake). It downloads missing trees from GitHub and applies the [`emu2/emu2.patch`](https://github.com/EFI64-DOS/emu2/blob/main/emu2.patch) and [`doom/doomgeneric.patch`](https://github.com/EFI64-DOS/doom/blob/main/doomgeneric.patch) patches. TinyCC and JamVM apply their EDOS patches to build-directory copies. JamVM uses the pinned ingelabs Classpath checkout in `jamvm/classpath-upstream`. Nuklear and shadow use their own `upstream/` checkouts. The shadow patch applies to a build-directory copy. Existing checkouts are left in place. Preserve local edits and move the corresponding `upstream/` aside before changing a pin or patch. Keep changes intended for publication in the owning project's patch.
 
 Build the standalone ports with `cmake --build cmake-build-debug --target CURSES.EXE DOOM.EXE QUAKE.EXE -j4`. The boot images include these executables. Supply game data separately.
+
+### Optional SDL3 and GLFW multimedia SDK
+
+Place the downstream `SDL` and `glfw` directories beside `system`, each with its upstream source checkout as described in its README. From the workspace root, enable both libraries in a configured build and build the standalone examples against a staged SDK.
+
+```sh
+cmake -S system -B cmake-build-debug -DBUILD_MULTIMEDIA=ON
+cmake --build cmake-build-debug --target bootdisk efi_sdl efi_glfw -j4
+cmake --install cmake-build-debug --prefix "$PWD/build/media/sdk"
+for port in SDL glfw; do
+    cmake -S "$port/examples" -B "build/media/$port" \
+        -DCMAKE_TOOLCHAIN_FILE="$PWD/build/media/sdk/lib/cmake/efi64dos/efi64dos-toolchain.cmake"
+    cmake --build "build/media/$port"
+done
+```
+
+Copy `SDLTEST.EXE` and `GLFWTEST.EXE` from their build directories into `/bin` on the guest disk. Run them directly on a console or start `GUI` and press Ctrl+T for a terminal. Use a matching kernel and Explorer for graphical sessions. The desktop reads visible strips from the application's live surface, so presentation can tear during updates. Console presentation centers the image and clips oversized frames. The option defaults to off and leaves the examples out of the installer.
 
 ### Install the userland SDK
 
@@ -122,7 +140,13 @@ setup and kernel raw frame API.
 
 ### Network time
 
-With a supported NIC and DHCP service, one command sets the clock.
+EFI64-DOS starts with the motherboard clock and any saved manual correction.
+When the network acquires an address or reconnects, it automatically requests
+time from `pool.ntp.org` or the server saved in **Preferences**. A failed
+request leaves the clock running. SNTP replies are unauthenticated.
+Use **Sync now** to try a different server and **Apply** to save it.
+
+You can also request a sample manually.
 
 ```bat
 ntp pool.ntp.org
@@ -156,6 +180,12 @@ Keep TLS certificate and hostname verification enabled.
 Bundled Coreutils and native command-line tools use the [shared command runtime](NATIVE_C.md#shared-runtime-for-bundled-commands) in `/usr/lib64/libcommands1.dynll`. The SDK defaults to a static musl EDOS runtime for Microsoft x64. Both TinyCC compilers embed its headers and archive. Rebuild and reinstall the SDK after changing musl or its port. Rebuild all application objects and libraries when migrating from Newlib. Build just the sample with `cmake --build cmake-build-debug --target HELLO.EXE`. With `BUILD_BUNDLED_APPS=ON`, both boot images include `HELLO.EXE`, `SKETCH.EXE`, `CURSES.EXE`, `DOOM.EXE`, `QUAKE.EXE`, `TCC.EXE` and `DEMO.C` on EFS. Supply your own game data.
 
 Native API version 4 adds [non-blocking key press and release events](NATIVE_C.md#poll-key-presses-and-releases). Programs can also use [monotonic clocks](NATIVE_C.md#measure-elapsed-time), musl file streams on mounted FAT and EFS drives and framebuffer drawing through [`musl-libc/port/efi64dos.h`](https://github.com/EFI64-DOS/musl-libc/blob/main/port/efi64dos.h). Rebuild the kernel, SDK, TinyCC and native applications together for [Ring 3 startup](NATIVE_C.md#startup-and-exit).
+
+For Rust applications, place the Rust port beside `system` with the Rust Git checkout under `rust/upstream`. Enable `-DBUILD_RUST=ON` before building and installing the SDK. Add the installed SDK's `bin` directory to PATH and run `cargo efi64dos build --release` in a Cargo project. The port uses a pinned nightly compiler and supports native threads, TLS, process pipes, EFS file operations, IPv4 networking and the Rust test harness. See `rust/README.md` for prerequisites and `share/doc/efi64dos/rust/examples/hello` in the installed SDK for an example.
+
+### Developer disk with NASM and Rust commands
+
+The optional `tools-bootdisk` target builds `efi64dos-tools.img` separately from the installer. Stage the NASM and Rust guest packages under a common prefix following `nasm/README.md` and `rust/README.md`, then set `-DDEVELOPER_TOOLS_ROOT=/path/to/stage` when configuring CMake. NASM runs locally in the guest and produces Win64 COFF for TinyCC or flat binary output. For standalone Rust development, stage `rust/guest/native/build.py` as described in `rust/README.md`. Native rustc and upstream Cargo build projects inside the guest. The Rust bootstrap also stages native Git and its HTTPS remote helper. Cargo fetches public crates.io and Git dependencies over HTTPS and can reuse both caches offline. See the standalone guest compiler section of `rust/README.md` for QEMU networking and current limits.
 
 See [Writing native C programs](NATIVE_C.md) for examples using `int main(void)` and `int main(int argc, char **argv)`, build instructions, supported musl functions and current limitations.
 
@@ -191,6 +221,11 @@ The OpenSSL helper reads `/etc/ssl/certs/ca-certificates.crt` on every request. 
 ### Graphical desktop
 
 Run `gui` to launch [the desktop](https://github.com/EFI64-DOS/gui#readme) from `/bin/GUI.EXE`.
+Choose **Start → Preferences** or press **Ctrl+,** to configure display
+resolution, local date and time, fixed UTC offset, NTP server, clock format
+and desktop color. Root can
+save these settings to `/etc/preferences.conf`. The bootloader applies a
+new resolution on restart.
 The display server starts `EXPLORER.EXE` to manage the desktop and windows.
 Each folder window runs another Explorer process. Notes and Task Manager
 run as `NOTES.EXE` and `TASKMGR.EXE`. All four executables belong in `/bin`. From a GUI terminal, run
@@ -273,16 +308,35 @@ For UEFI, add `-bios /path/to/OVMF.fd` using your own firmware. Select the DOS p
 
 Attach an additional FAT drive with `-drive format=raw,file=fat:rw:qemu/esp` for guest data. It receives a later drive letter. The Windows menu example assumes a separately installed Windows tree and may require changes to its drive paths. No Windows media, product keys or firmware are included.
 
+### Boot logging
+
+BIOS and UEFI show timestamped kernel messages until runit hands tty1 to
+login or the interactive shell. To suppress that output for one menu entry,
+add the following inside its dictionary in `/blcfg.plist` on the ESP.
+
+```xml
+<key>Commands</key>
+<array><string>quiet</string></array>
+```
+
+If the entry already has a `Commands` array, add only `<string>quiet</string>`
+inside it. The option uses one of the four slots and takes effect before
+the other commands run. Remove it to restore verbose boot. For new media,
+edit `boot/blcfg.plist` and rebuild the image.
+
+`quiet` keeps the serial log and `dmesg` available. Boot menus, warnings,
+Setup, runit output and login prompts remain visible.
+
 ### Installer-only release
 
 Build with `cmake --build cmake-build-debug --target installer-iso -j4`.
 The core installs offline. The [package catalog](packages.json)
 offers [pdpmake](https://github.com/EFI64-DOS/pdpmake) as MAKE.EXE, HELLO, SKETCH, CURSES, GNU nano, Doom and Quake as optional guest builds.
-Choose **GCC 17 C compiler** to install the optional native compiler.
-Setup downloads about 12 MiB from the [GNU package branch](https://github.com/EFI64-DOS/gnu/tree/packages/gcc-17)
-and verifies the names, lengths and contents of both EDOS executables using
-the catalog SHA-256 digest. Allow 35 MiB on EFS for `/bin/GCC.EXE` and
-`/bin/CC1.EXE`. TinyCC is always available offline and handles assembly and
+Choose **GCC 17 C and C++ compilers** to install the optional native compiler.
+Setup downloads the compilers from the [GNU package branch](https://github.com/EFI64-DOS/gnu/tree/packages/gcc-17)
+and verifies the names, lengths and contents of all seven EDOS executables using
+the catalog SHA-256 digest. Allow 74 MiB on EFS for gcc, g++, cc, c++, cpp, cc1 and cc1plus in `/bin`. When adding the package to an existing installation, Setup can replace the unmodified C-only GCC and CC1 binaries from package da7129d. Locally modified files are preserved.
+TinyCC is always available offline and handles assembly and
 linking for GCC by default. Select **GNU binutils** independently to download
 [the tools](https://github.com/EFI64-DOS/gnu/tree/packages/binutils) and
 `/usr/lib64/libedoscrt.a` (allow 11 MiB installed). Select both packages to
@@ -324,6 +378,19 @@ file lists. After reviewing a committed checkout, refresh an archive with
 Publish the pinned commit before shipping the ISO. CMake generates the trusted
 recipes and the initial INSTALL.LST together. Installed systems use that
 release's catalog even if the repository later changes.
+
+### Installer release tags
+
+Set [VERSION](VERSION) before committing a release. Use `MAJOR.MINOR.PATCH`,
+for example `0.1.0`, or append `-rc.1` for a release candidate. Increment the
+patch number for fixes and the minor number for new features. Use a new
+version for each published ISO. The release builder writes the exact GitHub
+tag, for example `installer-0.1.0`, to `build/release/installer-tag.txt`.
+Use that tag when creating the release. Keep the SHA-based comparison link
+in the changelog. Development images append `-dev` to the installed marker.
+
+Older Setup clients that accept only hash tags need one update from the
+numbered ISO. Select **Update** to preserve the existing installation.
 
 For publication, first configure the workspace to fetch dependencies.
 Run `python3 system/tools/release.py build/release` with a fresh output directory
@@ -474,8 +541,42 @@ The kernel runs the boot menu commands, then starts `/bin/RUNIT.EXE` as PID 1. M
 2. Stage 2 starts `/bin/RUNSVDIR.EXE /etc/service`. Each service directory contains a shell script named `run`. Keep its program in the foreground using `exec`. The supervisor restarts exited services. Create a file named `down` alongside `run` to stop a service and remove it to enable it again.
 3. Run `runit reboot` as root to stop services and execute `/etc/runit/3` before rebooting.
 
+Setup asks for your full name, login, hostname and password. Sign in as
+the first user and run `sudo -i` with that password for a root shell.
+Use `hostname` to display the computer name. See [accounts and EFS permissions](NATIVE_C.md#accounts-and-efs-permissions).
+
 The tty1 service starts login when accounts are configured and a root shell otherwise. Exiting starts a fresh session. Keep the startup scripts and service directories writable only by root. See the [port notes](https://github.com/EFI64-DOS/runit) for limits.
 
 ## Contributing across repositories
 
 Commit and push changes from the repository that owns the files. For changes spanning multiple repositories, link the related pull requests and describe which revisions to build together. Keep local guest files in `qemu/esp/` and preserve changes to downloaded sources in the owning repository’s patch. See [third-party notices](THIRD_PARTY.md) before distributing binaries.
+
+### Installing Git and Rust
+
+In text Setup or graphical Custom Setup select Git, rustc or Cargo. The
+installer downloads these packages from GitHub only when selected. Cargo
+also selects Git and rustc. Deselecting a dependency clears Cargo. For
+an existing installation, run SETUP.EXE as an administrator and select
+Add Features. Allow at least 300 MiB of free storage for the full toolchain
+and additional space for projects. Use 3 GiB RAM for native development.
+
+The binaries go in /usr/bin, the linker and sysroot support native EFI64-DOS
+programs, and the notices go in /usr/share. After networking is ready, try
+
+```sh
+cargo new demo
+cd demo
+cargo add itoa --git https://github.com/dtolnay/itoa
+cargo run
+cargo run --locked --offline
+```
+
+For maintainers, build the native Rust stage first, then run
+`python3 system/tools/stage_developer.py build/native/stage build/packages`
+with the SDK bin directory on PATH. Use a fresh output folder. Review
+the notices and source revisions, publish the three generated repositories
+as the packages/git, packages/rustc and packages/cargo branches in the Git
+and Rust repositories, then commit the generated packages.json pins before
+building the release. Each numbered archive member maps to exactly one
+catalog destination. The installer verifies the ordered names, sizes and
+contents before writing any package files.

@@ -52,3 +52,21 @@ Keep Apache-2.0 OpenSSL separate from GPL-2.0-only programs. See the [Apache com
 - Keep the license, copyright and warranty notices for the project and its dependencies. Carry modification notices and dates forward on modified GPL files.
 - Prepare the complete corresponding source for the exact GPL-covered binaries, including applicable dependency sources, local modifications, build scripts and installation scripts. A link to a moving upstream repository is insufficient. For a download release, offer the matching source alongside the binaries as described in [GPLv2 section 3](https://spdx.org/licenses/GPL-2.0-only.html).
 - Review the linked Newlib objects, GNU-EFI headers, JDK terms, font notices and any firmware or guest contents separately. Include the relevant notices with redistributed copies, including the JamVM and GNU Classpath notices and the OFL text with the glyphs. Do not publish development disks as release images.
+
+### Optional development tools
+
+Setup retrieves these independent packages only on request. The ISO carries
+the trusted catalog, not the tool binaries. The small Git remote helper uses
+the system TLS service across IPC. Neither Git nor the GNU programs link
+libssl or libcrypto. The SDK startup code is MIT licensed.
+
+* [Git](https://github.com/EFI64-DOS/git) uses GPL-2.0-only with per-file
+  exceptions, including LGPL regex code. The [matching source archive](https://github.com/EFI64-DOS/git/tree/packages/source-0.1.0)
+  and installed GIT-LICENSE.txt cover the port, Git and its dependencies.
+* [Rust and Cargo](https://github.com/EFI64-DOS/rust) use the upstream
+  MIT or Apache-2.0 options as applicable. The LLVM libraries use Apache-2.0
+  with the LLVM exception. RUST-LICENSE.txt and CARGO-LICENSE.txt include
+  component notices and source links, including those for the unmodified
+  MPL crates bitmaps, im-rc and sized-chunks.
+* The [sudo port](https://github.com/EFI64-DOS/sudo) uses selected upstream
+  source files. The installer includes the upstream license and source.
