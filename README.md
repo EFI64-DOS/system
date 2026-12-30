@@ -101,6 +101,7 @@ Install Homebrew `ca-certificates` or pass `-DTLS_ROOTS=/path/to/public.pem` at 
 | [jamvm](https://github.com/EFI64-DOS/jamvm) | Java interpreter, GNU Classpath build and AWT peers for GUI.EXE |
 | [zlib](https://github.com/EFI64-DOS/zlib) | Compression routines linked into the kernel |
 | [newlib](https://github.com/EFI64-DOS/newlib) | Kernel build dependency. Deprecated for applications. Use [musl libc](https://github.com/EFI64-DOS/musl-libc). |
+| pkgconf | Guest pkg-config command and [library discovery](NATIVE_C.md#guest-sdk-paths) |
 | [ncurses](https://github.com/EFI64-DOS/ncurses) | ncurses library and EFI64-DOS terminal backend |
 | [doom](https://github.com/EFI64-DOS/doom) | DoomGeneric port and platform adapter |
 | [tinycc](https://github.com/EFI64-DOS/tinycc) | EDOS v1 C compiler for macOS and EFI64-DOS, bundled as `TCC.EXE` with `DEMO.C` |
@@ -111,7 +112,6 @@ Install Homebrew `ca-certificates` or pass `-DTLS_ROOTS=/path/to/public.pem` at 
 | [llvm](https://github.com/EFI64-DOS/llvm) | LLVM libraries and tools for the guest |
 | [nasm](https://github.com/EFI64-DOS/nasm) | Host and guest assembler |
 | [SDL](https://github.com/EFI64-DOS/SDL) and [glfw](https://github.com/EFI64-DOS/glfw) | Optional multimedia and windowing libraries |
-| [pdpmake](https://github.com/EFI64-DOS/pdpmake) | Optional make utility |
 | [qemu](https://github.com/EFI64-DOS/qemu) | FAT, EFS and ISO image builders |
 
 ## Source license
@@ -387,7 +387,7 @@ Setup, runit output and login prompts remain visible.
 
 Build with `cmake --build cmake-build-debug --target installer-iso -j4`.
 The core installs offline. The [package catalog](packages.json)
-offers [pdpmake](https://github.com/EFI64-DOS/pdpmake) as MAKE.EXE, HELLO, SKETCH, CURSES, GNU nano, Doom and Quake as optional guest builds.
+offers GNU Make, Perl and GNU Autotools as verified downloads and HELLO, SKETCH, CURSES, GNU nano, Doom and Quake as optional guest builds.
 Choose **GCC 17 C and C++ compilers** to install the optional native compiler.
 Setup downloads the compilers from the [GNU package branch](https://github.com/EFI64-DOS/gnu/tree/packages/gcc-17)
 and verifies the names, lengths and contents of all seven EDOS executables using
@@ -427,7 +427,7 @@ it using `python3 system/tools/packages.py --pin GCC.EXE 0 /path/to/package-chec
 with the GCC branch checked out. Use LD.EXE for the binutils branch. Each source entry names an output, compiler
 defines, curses linkage and source archives with pinned commits and ordered
 file lists. After reviewing a committed checkout, refresh an archive with
-`python3 system/tools/packages.py --pin MAKE.EXE 0 pdpmake` from the workspace.
+`python3 system/tools/packages.py --pin HELLO.EXE 0 test` from the workspace.
 Publish the pinned commit before shipping the ISO. CMake generates the trusted
 recipes and the initial INSTALL.LST together. Installed systems use that
 release's catalog even if the repository later changes.
@@ -623,3 +623,16 @@ The tty1 service starts login when accounts are configured and a root shell othe
 ## Contributing across repositories
 
 Commit and push changes from the repository that owns the files. For changes spanning multiple repositories, link the related pull requests and describe which revisions to build together. Keep local guest files in `qemu/esp/` and preserve changes to downloaded sources in the owning repository’s patch. See [third-party notices](THIRD_PARTY.md) before distributing binaries.
+
+### Optional native build tools
+
+Choose **GNU Autotools** in Custom Setup or run `setup` and select
+**Add Features**. Setup downloads the tools, GNU Make and Perl from
+GitHub. Perl and Make can also be selected independently. The
+[Autotools guide](https://github.com/EFI64-DOS/gnu/blob/main/AUTOTOOLS.md)
+covers the native TinyCC configuration. To build a sample library and
+client in a writable directory, run the following command.
+
+```sh
+sh /usr/share/doc/libtool/example.sh
+```

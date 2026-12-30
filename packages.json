@@ -33,32 +33,20 @@
     "! /usr/include/curses.h",
     "! /usr/lib64/libefi64dos_musl.a",
     "! /usr/lib64/libncurses.a",
+    "! /usr/bin/pkgconf.exe",
+    "! /usr/bin/pkg-config.exe",
+    "! /usr/lib64/libpkgconf.a",
+    "! /usr/lib/pkgconfig/efi64dos.pc",
+    "! /usr/lib/pkgconfig/ncurses.pc",
+    "! /usr/lib/pkgconfig/libpkgconf.pc",
+    "! /usr/include/pkgconf/libpkgconf/libpkgconf.h",
+    "! /usr/include/pkgconf/libpkgconf/libpkgconf-api.h",
+    "! /usr/include/pkgconf/libpkgconf/bsdstubs.h",
+    "! /usr/include/pkgconf/libpkgconf/iter.h",
+    "! /usr/include/pkgconf/libpkgconf/stdinc.h",
     "- /DEMO.C"
   ],
   "downloads": {
-    "MAKE.EXE": {
-      "curses": false,
-      "defines": [],
-      "sources": [
-        {
-          "repo": "EFI64-DOS/pdpmake",
-          "revision": "7f8256bae64de61a9d71ed104d3dc4acc0c2569e",
-          "sha256": "c1f3664c142f63b9ca6c1c380d619efec411469c1e84beb0bebcd4d454b42283",
-          "files": [
-            "check.c",
-            "input.c",
-            "macro.c",
-            "main.c",
-            "make.c",
-            "make.h",
-            "modtime.c",
-            "rules.c",
-            "target.c",
-            "utils.c"
-          ]
-        }
-      ]
-    },
     "HELLO.EXE": {
       "curses": false,
       "defines": [],
@@ -582,6 +570,39 @@
         ],
         "revision": "099c0eab7d521e796ea0bb5169d3a5ab4c13be54",
         "sha256": "8b2b8008c3189c857d42a7ad8b3e6f7bebeb489fbd63d2a1268d6a417096d447"
+      }
+    },
+    "make.exe": {
+      "directory": "/bin",
+      "binary": {
+        "repo": "EFI64-DOS/gnu",
+        "files": [
+          "/bin/make.exe"
+        ],
+        "revision": "8370df05198a298eabcd9c8afd28d29d7002653d",
+        "sha256": "ada2732ef2867c4918d2056393258d64759911011a1958f7a2f13194bd4a98d9"
+      }
+    },
+    "perl.exe": {
+      "directory": "/usr/bin",
+      "binary": {
+        "repo": "EFI64-DOS/perl",
+        "files": [
+          "/usr/bin/perl.exe"
+        ],
+        "revision": "fc2bf19431ab4fb31adcfe1f0880c7cdfa202775",
+        "sha256": "8cf9c01188ece1fbcb13c07e2a6bc2b7b1338dbede83f19a2c928f0995711a62"
+      }
+    },
+    "autoreconf": {
+      "directory": "/usr/bin",
+      "binary": {
+        "repo": "EFI64-DOS/gnu",
+        "files": [
+          "/usr/bin/autoreconf"
+        ],
+        "revision": "2af69109c2ae0311065db2f9a34849e8da01f9d5",
+        "sha256": "8945e41d10a864c80e633465ab949741be054622a166f901fba963e735d8dcec"
       }
     }
   }

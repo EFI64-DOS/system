@@ -8,7 +8,7 @@ import sys
 import tarfile
 
 workspace = Path(__file__).resolve().parents[2]
-components = "ca-certificates Nuklear shadow sudo jamvm boot gnu ncurses drivers efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl runit qemu shared system tinycc zlib".split()
+components = "ca-certificates Nuklear shadow sudo jamvm boot gnu ncurses drivers efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl pkgconf runit qemu shared system tinycc zlib".split()
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
     "gawk": "support missing_d posix COPYING",
@@ -18,6 +18,7 @@ inputs = {
     "coreutils": "src COPYING",
     "paxutils": "paxlib COPYING",
     "tar": "src COPYING",
+    "make": "src COPYING",
     "gnulib": ("lib/acl.h lib/argmatch.h lib/attribute.h lib/c-ctype.h lib/calendar-ethiopian.h "
                "lib/calendar-persian.h lib/calendar-thai.h lib/calendars.h lib/dev-ino.h "
                "lib/exitfail.h lib/filemode.h lib/filevercmp.h lib/gettext.h lib/hash.h "
@@ -36,10 +37,11 @@ inputs = {
     "Nuklear": "nuklear.h LICENSE",
     "runit": "src COPYING",
     "musl-libc": "arch include src tools/mkalltypes.sed COPYRIGHT",
-    "sudo": "plugins/sudoers/find_path.c plugins/sudoers/goodpath.c plugins/sudoers/rationalize.c lib/util/strsplit.c lib/util/basename.c src/exec_common.c LICENSE.md",
+    "sudo": "configure.ac plugins/sudoers/find_path.c plugins/sudoers/goodpath.c plugins/sudoers/rationalize.c lib/util/strsplit.c lib/util/basename.c src/exec_common.c LICENSE.md",
     "shadow": "lib src COPYING",
     "jamvm": "src COPYING",
     "ncurses": ".",
+    "pkgconf": "COPYING AUTHORS meson.build cli libpkgconf",
     "emu2": "src LICENSE README.md",
     # The service is configured no-tests. Keep its build files and sources
     # but omit the large, unused EVP test-vector corpus from SOURCE.TXZ.
@@ -62,7 +64,7 @@ def export(repo, dest, revision, paths=()):
 
 
 def stage_gnu(repo, dest, versions):
-    for name in ("bash", "coreutils", "gnulib", "gawk", "grep", "sed", "paxutils", "tar"):
+    for name in ("bash", "coreutils", "gnulib", "gawk", "grep", "sed", "paxutils", "tar", "make"):
         config = (dest / name / "CMakeLists.txt").read_text()
         _, project, pin, _ = re.search(r"prepare_source\(([^)]+)\)", config)[1].split()
         versions.append(f"{project} {pin}")
@@ -139,7 +141,7 @@ def main():
     shutil.copyfile(build / "installer/ext/e2fs.tar.xz", ext)
     with (src / "SOURCES.txt").open("a") as manifest:
         manifest.write(f"e2fsprogs-1.47.2.tar.xz sha256:{hashlib.sha256(ext.read_bytes()).hexdigest()}\n")
-    with tarfile.open(out / "SOURCE.TXZ", "w:xz", preset=5) as archive:
+    with tarfile.open(out / "SOURCE.TXZ", "w:xz", preset=8) as archive:
         # Avoid a per-file PAX header for host-specific fractional mtimes.
         def normalize(info):
             # Development screenshots may show optional artwork excluded from release media.
@@ -164,13 +166,13 @@ def main():
             *sorted((system / "licenses").glob("*.txt"))]
     docs.extend([src / "gui/cursor-pack/License.txt", src / "drivers/LICENSE", src / "drivers/LICENSE.MIT",
                  *(src / "gnu" / name / "upstream/COPYING"
-                   for name in ("bash", "coreutils", "gawk", "grep", "sed", "paxutils", "tar")),
+                   for name in ("bash", "coreutils", "gawk", "grep", "sed", "paxutils", "tar", "make")),
                  src / "gnu/wget/COPYING",
                  *sorted((src / "gnu/gnulib/upstream/doc").glob("COPYING*")),
                  src / "ca-certificates/debian/copyright",
                  src / "jamvm/upstream/COPYING", src / "jamvm/classpath-upstream/LICENSE",
                  src / "jamvm/classpath-upstream/COPYING", src / "Nuklear/upstream/LICENSE",
-                 src / "sudo/upstream/LICENSE.md", src / "shadow/upstream/COPYING", src / "runit/upstream/COPYING",
+                 src / "pkgconf/upstream/COPYING", src / "sudo/upstream/LICENSE.md", src / "shadow/upstream/COPYING", src / "runit/upstream/COPYING",
                  src / "musl-libc/upstream/COPYRIGHT", src / "openssl/upstream/LICENSE.txt",
                  src / "openssl/LICENSE.service"])
     notices = b"\n\n".join(p.name.encode() + b"\n" + p.read_bytes() for p in docs)

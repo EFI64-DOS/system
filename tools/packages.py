@@ -27,7 +27,7 @@ def pin(source, directory):
     source.update(revision=rev, sha256=digest.hexdigest())
 
 
-developer = {"git.exe": "git", "rustc.exe": "rust", "cargo.exe": "rust"}
+developer = {"make.exe": "gnu", "perl.exe": "perl", "autoreconf": "gnu", "git.exe": "git", "rustc.exe": "rust", "cargo.exe": "rust"}
 
 
 def members(target, outputs):
@@ -63,6 +63,9 @@ def generate(catalog, output):
             outputs = binary["files"]
             require(1 <= len(outputs) <= 48 and outputs[-1] == path, target)
             allowed = {
+                "make.exe": {"/bin/make.exe"},
+                "perl.exe": {"/usr/bin/perl.exe"},
+                "autoreconf": {"/usr/bin/autoreconf"},
                 "git.exe": {"/usr/bin/git.exe", "/usr/bin/git-remote-https.exe", "/usr/share/GIT-LICENSE.txt"},
                 "rustc.exe": {"/usr/bin/rustc.exe", "/usr/bin/efi64dos-rust-link.exe", "/usr/share/RUST-LICENSE.txt"},
                 "cargo.exe": {"/usr/bin/cargo.exe", "/usr/share/CARGO-LICENSE.txt"},
@@ -109,7 +112,7 @@ def generate(catalog, output):
             rows.append('         ' + json.dumps(" ".join(paths) + " ") + '},')
         require(len(files) <= 320 and any(f.endswith(".c") for f in files), target)
         rows.append("    }},")
-    require(rows and len(profile) <= 58, "expected downloads and at most 58 menu entries")
+    require(rows and len(profile) <= 72, "expected downloads and at most 72 menu entries")
     output.mkdir(exist_ok=True, parents=True)
     for name, lines in (("packages.inc", rows), ("NETWORK.LST", profile)):
         path = output / name

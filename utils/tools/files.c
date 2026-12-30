@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-or-later
 #include "common.h"
-enum { RECUR=1, FORCE=2, INTERACTIVE=4, VERBOSE=8, NO_OVERWRITE=16, UPDATE=32 };
+enum { RECUR=1, FORCE=2, INTERACTIVE=4, VERBOSE=8, NO_OVERWRITE=16, UPDATE=32, PRESERVE=64 };
 static int copy_file(const char *,const char *,int);
 static int remove_file(const char *,int);
 static int copy_data(int in,int out) {
@@ -101,6 +101,11 @@ int copy_file(const char *src,const char *dst,int flags) {
     if (in<0) return failure(src);
     int out=open(to,O_WRONLY|O_CREAT|O_TRUNC,st.st_mode&0755);
     int failed=out<0 || copy_data(in,out)<0;
+    if (!failed && (flags&PRESERVE)) {
+        int err=efi64dos_syscall(SYS_FMTIME,out,st.st_mtime,0);
+        if (err) { errno=err>0?err:-err; failed=1; }
+        else if (chmod(to,st.st_mode&0777)) failed=1;
+    }
     if (out>=0 && close(out)) failed=1;
     close(in);
     if (failed) return failure(dst);
@@ -129,9 +134,10 @@ static int move_file(const char *src,const char *dst,int flags) {
 int main(int argc,char **argv) {
     int flags=0,c,rc=0;
     int rm=!strcmp(TOOL,"rm"),mv=!strcmp(TOOL,"mv");
-    while((c=getopt(argc,argv,rm?"rRfiv":mv?"nfiv":"rRfinuv"))!=-1) {
+    while((c=getopt(argc,argv,rm?"rRfiv":mv?"nfiv":"rRfinuvp"))!=-1) {
         switch(c) {
         case 'r': case 'R': flags|=RECUR; break;
+        case 'p': flags|=PRESERVE; break;
         case 'v': flags|=VERBOSE; break;
         case 'u': flags|=UPDATE; break;
         case 'n': case 'f': case 'i':

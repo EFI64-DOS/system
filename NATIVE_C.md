@@ -884,6 +884,22 @@ Fresh EFS installations link `/include`, `/lib` and `/lib64` to their counterpar
 
 Guest TinyCC includes the standard C headers and runtime internally. It also searches `/usr/local/include` and `/usr/include` for additional headers. Setup installs the OS headers including `edos_tls.h` and `curses.h` in `/usr/include` and the 64-bit archives in `/usr/lib64`. After explicit `-L` paths, TinyCC searches `/usr/local/lib64`, `/usr/local/lib`, `/usr/lib64` and `/usr/lib`. For example, run `tcc hello.c -lncurses -o /tmp/hello.exe` to link a curses program.
 
+Setup installs `pkgconf` and `pkg-config` in `/usr/bin`. Both commands read
+`/usr/lib/pkgconfig` (also accessible as `/USR/LIB/PKGCONFIG` in EFI64-DOS).
+The build generates `ncurses.pc`, `efi64dos.pc` and `libpkgconf.pc` using the
+versions in their source trees. The archives live in `/usr/lib64`.
+
+```sh
+pkgconf --list-all
+pkg-config --modversion ncurses
+pkg-config --cflags --libs libpkgconf
+tcc hello.c $(pkg-config --cflags --libs ncurses) -o /tmp/hello.exe
+```
+
+The default system search paths are omitted from flag output. Use
+`--keep-system-cflags` and `--keep-system-libs` to include them. Set
+`PKG_CONFIG_PATH` to search extra directories before the defaults.
+
 ### Executable names and interpreters
 
 Bash tries the exact name first. To run a program in the current directory

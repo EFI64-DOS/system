@@ -4,6 +4,7 @@ The original EFI64-DOS code uses `GPL-2.0-only OR GPL-3.0-or-later`. The native 
 
 | Component | Source and license | Use |
 | --- | --- | --- |
+| pkgconf 3.0.0 | [Pinned source](https://github.com/pkgconf/pkgconf/tree/5a281f1f1392222513dea30ddcf893b404030b72) · [pkgconf license](https://github.com/pkgconf/pkgconf/blob/5a281f1f1392222513dea30ddcf893b404030b72/COPYING) | Native pkgconf and pkg-config commands and libpkgconf. The port uses musl for option parsing. |
 | Kenney Cursor Pack 1.1 | [Kenney](https://kenney.nl/assets/cursor-pack) · CC0 | Outlined pointers embedded in Explorer and graphical Setup from the GUI repository. |
 | e2fsprogs 1.47.2 | [Source](https://mirrors.edge.kernel.org/pub/linux/kernel/people/tytso/e2fsprogs/v1.47.2/e2fsprogs-1.47.2.tar.xz) · [Upstream notice](licenses/e2fsprogs.txt) | Setup links the GPLv2 offline resizer and LGPLv2 libext2fs into the kernel. See individual source notices and the installer/ext build adaptations. |
 | runit | [Gerrit Pape](https://github.com/g-pape/runit/tree/0735b3f0ffb1bca58e9aadf5016b6172c47e9c69) · BSD-3-Clause | PID 1 and service supervision. See runit/COPYING. |
@@ -14,7 +15,7 @@ The original EFI64-DOS code uses `GPL-2.0-only OR GPL-3.0-or-later`. The native 
 | GNU paxutils | [GNU source](https://git.savannah.gnu.org/cgit/paxutils.git/) at 3af8e42 · GPL-3.0-or-later | paxbuf and tar format definitions for libpax1.dynll. See gnu/paxutils/upstream/COPYING. |
 | GNU Coreutils | [Pinned source](https://github.com/coreutils/coreutils/tree/36ebb9cb87718e75245968403beadc6e6aeed41d) · GPL-3.0-or-later | Standalone commands listed in gnu/coreutils/commands.txt. See gnu/coreutils/upstream/COPYING. |
 | Gnulib | [Pinned source](https://github.com/coreutils/gnulib/tree/e14ea59a90f2170ac3aa2df14e65a27f16835130) · GPL and LGPL per file | Selected modules linked into GNU utilities. See gnu/gnulib/upstream/lib and gnu/gnulib/upstream/doc/COPYING*. |
-| pdpmake | [EFI64-DOS port](https://github.com/EFI64-DOS/pdpmake), public domain make sources | Optional guest download. The upstream test suite is excluded. |
+| GNU Make | [GNU Make](https://www.gnu.org/software/make/), GPL-3.0-or-later | Optional /bin/make.exe download. See gnu/make for the pinned source and build configuration. |
 | GNU Awk | [GNU source](https://git.savannah.gnu.org/cgit/gawk.git/) at 815bea6 · GPL-3.0-or-later and support library notices | gawk.exe and awk.exe. See gnu/gawk/upstream/COPYING and support/. |
 | GNU sed | [GNU source](https://git.savannah.gnu.org/cgit/sed.git/) at a179e7a · GPL-3.0-or-later | Stream editor with musl regex. |
 | GNU grep | [GNU source](https://git.savannah.gnu.org/cgit/grep.git/) at e187ca5 · GPL-3.0-or-later | Buffer scanner with EDOS command and matching code. |
@@ -70,3 +71,12 @@ libssl or libcrypto. The SDK startup code is MIT licensed.
   MPL crates bitmaps, im-rc and sized-chunks.
 * The [sudo port](https://github.com/EFI64-DOS/sudo) uses selected upstream
   source files. The installer includes the upstream license and source.
+
+## Optional build tools
+
+Setup downloads Perl, GNU Make and GNU Autotools separately. Perl includes
+its Artistic and GPL terms. PerlPowerTools scripts retain their individual
+Perl or Artistic 2.0 terms. GNU M4, GNU Make, Automake and the expr port
+use GPLv3 or later. Autoconf and Libtool retain their upstream notices
+and exceptions for generated files. See /usr/share/doc and the package
+repositories for the corresponding source, build instructions and notices.
