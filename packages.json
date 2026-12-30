@@ -568,8 +568,8 @@
           "/usr/bin/efi64dos-rust-link.exe",
           "/usr/bin/rustc.exe"
         ],
-        "revision": "518abff498db57d20aa42584c75a311a99c0282d",
-        "sha256": "488bc14fa33341a0e415b3999e01c1089998e36a731457c0edbedd0297c7134e"
+        "revision": "f83f0dc80a73b65cd1b4260761aba1ba0cf9bbb0",
+        "sha256": "d8a84fc7c1ecfbd64a808e013ad1bcdc8f2327d7faa95a9b96a3faaa94125f7e"
       }
     },
     "cargo.exe": {
