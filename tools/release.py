@@ -142,6 +142,9 @@ def main():
     with tarfile.open(out / "SOURCE.TXZ", "w:xz", preset=5) as archive:
         # Avoid a per-file PAX header for host-specific fractional mtimes.
         def normalize(info):
+            # Development screenshots may show optional artwork excluded from release media.
+            if info.name == "EFI64-DOS/system/docs/screenshots":
+                return None
             info.mtime = int(info.mtime)
             info.uid = info.gid = 0
             info.uname = info.gname = ""
