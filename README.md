@@ -395,7 +395,7 @@ numbered ISO. Select **Update** to preserve the existing installation.
 For publication, first configure the workspace to fetch dependencies.
 Run `python3 system/tools/release.py build/release` with a fresh output directory
 and clean component commits. Publish only `build/release/EFI64DOS-Installer.iso`.
-Its ISO root includes NOTICES.TXT and SOURCE.TGZ with the build inputs and
+Its ISO root includes NOTICES.TXT and SOURCE.TXZ with the build inputs and
 revision list. The release script defaults to the built-in icons pending review of the [icon terms](THIRD_PARTY.md). Extract the archive and configure with `-DBUILD_BUNDLED_APPS=OFF -DGUI_CHICAGO95=OFF`.
 Host tools and installed libraries are still required. GNU nano is GPLv3 or
 later and is downloaded only on request. Game data is separate.

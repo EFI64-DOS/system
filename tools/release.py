@@ -18,7 +18,14 @@ inputs = {
     "coreutils": "src COPYING",
     "paxutils": "paxlib COPYING",
     "tar": "src COPYING",
-    "gnulib": ("lib/nproc.c lib/nproc.h lib/obstack.in.h lib/filemode.c lib/filevercmp.c lib/mpsort.c lib/human.c lib/hash.c "
+    "gnulib": ("lib/acl.h lib/argmatch.h lib/attribute.h lib/c-ctype.h lib/calendar-ethiopian.h "
+               "lib/calendar-persian.h lib/calendar-thai.h lib/calendars.h lib/dev-ino.h "
+               "lib/exitfail.h lib/filemode.h lib/filevercmp.h lib/gettext.h lib/hash.h "
+               "lib/human.h lib/intprops-internal.h lib/intprops.h lib/localcharset.h "
+               "lib/localename.h lib/mbswidth.h lib/minmax.h lib/mpsort.h lib/next-prime.h "
+               "lib/quote.h lib/quotearg.h lib/strftime.c lib/strftime.h lib/time-internal.h "
+               "lib/xalloc-oversized.h lib/xalloc.h lib/xstrtol.c lib/xstrtol.h "
+               "lib/nproc.c lib/nproc.h lib/obstack.in.h lib/filemode.c lib/filevercmp.c lib/mpsort.c lib/human.c lib/hash.c "
                "lib/next-prime.c lib/obstack.c lib/exitfail.c lib/quotearg.c lib/argmatch.c lib/xstrtoumax.c "
                "lib/mbswidth.c lib/nstrftime.c doc/COPYING.LESSERv2 doc/COPYING.LESSERv3 doc/COPYINGv2 doc/COPYINGv3 "
                "lib/basename.c lib/basename-lgpl.c lib/basename-lgpl.h lib/dirname-lgpl.c "
@@ -35,7 +42,7 @@ inputs = {
     "ncurses": ".",
     "emu2": "src LICENSE README.md",
     # The service is configured no-tests. Keep its build files and sources
-    # but omit the large, unused EVP test-vector corpus from SOURCE.TGZ.
+    # but omit the large, unused EVP test-vector corpus from SOURCE.TXZ.
     "openssl": ":(exclude)test/recipes/30-test_evp_data",
     "lwip": "src COPYING",
     "newlib": "newlib/libc/stdio newlib/libc/locale/setlocale.h newlib/libc/stdlib/local.h COPYING.NEWLIB",
@@ -132,7 +139,7 @@ def main():
     shutil.copyfile(build / "installer/ext/e2fs.tar.xz", ext)
     with (src / "SOURCES.txt").open("a") as manifest:
         manifest.write(f"e2fsprogs-1.47.2.tar.xz sha256:{hashlib.sha256(ext.read_bytes()).hexdigest()}\n")
-    with tarfile.open(out / "SOURCE.TGZ", "w:gz") as archive:
+    with tarfile.open(out / "SOURCE.TXZ", "w:xz", preset=5) as archive:
         # Avoid a per-file PAX header for host-specific fractional mtimes.
         def normalize(info):
             info.mtime = int(info.mtime)
@@ -164,7 +171,7 @@ def main():
                  src / "musl-libc/upstream/COPYRIGHT", src / "openssl/upstream/LICENSE.txt",
                  src / "openssl/LICENSE.service"])
     notices = b"\n\n".join(p.name.encode() + b"\n" + p.read_bytes() for p in docs)
-    files = {"NOTICES.TXT": notices, "SOURCE.TGZ": (out / "SOURCE.TGZ").read_bytes()}
+    files = {"NOTICES.TXT": notices, "SOURCE.TXZ": (out / "SOURCE.TXZ").read_bytes()}
     (out / name).write_bytes(build_iso(volume, RESERVED, files))
     tag = (build / "installer-tag.txt").read_text().strip()
     (out / "installer-tag.txt").write_text(tag + "\n")
