@@ -123,7 +123,11 @@ def main():
     public = Path("/opt/homebrew/opt/ca-certificates/share/ca-certificates/cacert.pem")
     options = []
     for arg in sys.argv[2:]:
-        if arg.startswith(("-DTLS_ROOTS=", "-DTLS_ROOTS:FILEPATH=")):
+        if arg.startswith("--e2fs-archive="):
+            # The resizer's CMakeLists checks the same pinned SHA-256 for
+            # a previously downloaded archive and a fresh network download.
+            shutil.copyfile(arg.split("=", 1)[1], src / "installer/ext/e2fs.tar.xz")
+        elif arg.startswith(("-DTLS_ROOTS=", "-DTLS_ROOTS:FILEPATH=")):
             public = Path(arg.split("=", 1)[1])
         else:
             options.append(arg)
@@ -141,13 +145,13 @@ def main():
     shutil.copyfile(build / "installer/ext/e2fs.tar.xz", ext)
     with (src / "SOURCES.txt").open("a") as manifest:
         manifest.write(f"e2fsprogs-1.47.2.tar.xz sha256:{hashlib.sha256(ext.read_bytes()).hexdigest()}\n")
-    with tarfile.open(out / "SOURCE.TXZ", "w:xz", preset=8) as archive:
+    with tarfile.open(out / "SOURCE.TXZ", "w:xz", preset=9) as archive:
         # Avoid a per-file PAX header for host-specific fractional mtimes.
         def normalize(info):
             # Development screenshots may show optional artwork excluded from release media.
             if info.name == "EFI64-DOS/system/docs/screenshots":
                 return None
-            info.mtime = int(info.mtime)
+            info.mtime = 0
             info.uid = info.gid = 0
             info.uname = info.gname = ""
             return info
