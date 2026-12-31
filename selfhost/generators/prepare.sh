@@ -30,6 +30,16 @@ case "$job" in
         ./cursors.exe >gui_cursors.h.tmp
         mv gui_cursors.h.tmp gui_cursors.h
         ;;
+    ncurses)
+        cd /src/os/ncurses/upstream
+        sh configure --build=x86_64-unknown-efi64dos --without-ada --without-cxx --without-cxx-binding --without-tests --without-progs --without-debug --disable-widec --disable-database --with-fallbacks=ansi --without-manpages --disable-ext-mouse --disable-home-terminfo --without-pthread --disable-sigwinch
+        touch ncurses/fallback.c
+        make -C include sources
+        make -C ncurses sources
+        out=/src/gen/ncurses/generated
+        mkdir -p "$out/target" "$out/include" "$out/ncurses"
+        perl "$gen/ncurses.pl" "$out"
+        ;;
     nasm)
         cd /src/gen/nasm/src
         mkdir -p nsis doc

@@ -66,6 +66,27 @@ def export_generators(root, dest, stage):
     rule('bash',[b/n for n in sorted(set(generated))],
          [g/'bash.pl',b/'mkbuiltins.c',b/'Makefile.in',*sorted(b.glob('*.def'))])
     commands.append('set(builtin_table /src/gen/gnu/bash/port/builtins/builtins.c)')
+    nc = dest/'gen/ncurses/generated'
+    if nc.exists():
+        outputs = sorted(p for p in nc.rglob('*') if p.suffix in ('.c','.h'))
+        for p in outputs:
+            p.unlink()
+        up = root/'ncurses/upstream'
+        tree = dest/'os/ncurses/upstream'
+        inputs = [g/'ncurses.pl']
+        for file in sorted(up.rglob('*')):
+            rel = file.relative_to(up)
+            if '.git' in rel.parts or not file.is_file() or file.suffix in ('.a','.o','.exe'):
+                continue
+            if rel.parts[0] in ('doc','Ada95','test','c++','man') and file.name != 'Makefile.in':
+                if rel.parts[0] != 'man' or file.suffix not in ('.sh','.in'):
+                    continue
+            stage(file)
+            if file.suffix in ('.sh','.awk','.in') or file.name in ('configure','config.sub','Caps','curses.priv.h','lib_color.c'):
+                inputs.append(tree/rel)
+        sub = tree/'config.sub'
+        sub.write_text(sub.read_text().replace('| gnu* ', '| efi64dos* | gnu* '))
+        rule('ncurses',outputs,inputs)
     gui = dest/'gen/gui'
     if (gui/'gui_cursors.h').exists():
         (gui/'gui_cursors.h').unlink()
