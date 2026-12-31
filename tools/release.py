@@ -8,7 +8,7 @@ import sys
 import tarfile
 
 workspace = Path(__file__).resolve().parents[2]
-components = "ca-certificates Nuklear shadow sudo jamvm boot gnu ncurses drivers efs emu2 gui installer kernel legacy libvterm lwip musl-libc net newlib openssl pkgconf runit qemu shared system tinycc zlib".split()
+components = "ca-certificates Nuklear shadow sudo jamvm boot gnu ncurses drivers efs emu2 gui installer kernel legacy libvterm llvm procps lwip musl-libc net newlib openssl pkgconf runit qemu shared system tinycc zlib".split()
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
     "gawk": "support missing_d posix COPYING",
@@ -36,7 +36,9 @@ inputs = {
                "lib/stripslash.c lib/sys-limits.h"),
     "Nuklear": "nuklear.h LICENSE",
     "runit": "src COPYING",
-    "musl-libc": "arch include src tools/mkalltypes.sed COPYRIGHT",
+    "musl-libc": ".",
+    "procps": "src library local COPYING COPYING.LIB",
+    "llvm": "compiler-rt/LICENSE.TXT compiler-rt/lib/builtins",
     "sudo": "configure.ac plugins/sudoers/find_path.c plugins/sudoers/goodpath.c plugins/sudoers/rationalize.c lib/util/strsplit.c lib/util/basename.c src/exec_common.c LICENSE.md",
     "shadow": "lib src COPYING",
     "jamvm": "src COPYING",
@@ -123,6 +125,19 @@ def main():
     roots = src / "installer" / "cacert.pem"
     public = Path("/opt/homebrew/opt/ca-certificates/share/ca-certificates/cacert.pem")
     options = []
+    shadow = src / "shadow/shadow-4.18.0.tar.xz"
+    archive = workspace / "cmake-build-debug/shadow/tools" / shadow.name
+    if archive.is_file():
+        shutil.copyfile(archive, shadow)
+    else:
+        subprocess.run(["curl", "-fLsS", "--retry", "3",
+                        f"https://github.com/shadow-maint/shadow/releases/download/4.18.0/{shadow.name}",
+                        "-o", shadow], check=True)
+    digest = hashlib.sha256(shadow.read_bytes()).hexdigest()
+    if digest != "add4604d3bc410344433122a819ee4154b79dd8316a56298c60417e637c07608":
+        raise SystemExit("Unexpected shadow tools archive")
+    with (src / "SOURCES.txt").open("a") as manifest:
+        manifest.write(f"{shadow.name} sha256:{digest}\n")
     for arg in sys.argv[2:]:
         if arg.startswith("--e2fs-archive="):
             # The resizer's CMakeLists checks the same pinned SHA-256 for
@@ -179,6 +194,8 @@ def main():
                  src / "jamvm/classpath-upstream/COPYING", src / "Nuklear/upstream/LICENSE",
                  src / "pkgconf/upstream/COPYING", src / "sudo/upstream/LICENSE.md", src / "shadow/upstream/COPYING", src / "runit/upstream/COPYING",
                  src / "musl-libc/upstream/COPYRIGHT", src / "openssl/upstream/LICENSE.txt",
+                 src / "llvm/upstream/compiler-rt/LICENSE.TXT",
+                 build / "procps/bin/PROCPS-LICENSE.txt",
                  src / "openssl/LICENSE.service"])
     notices = b"\n\n".join(p.name.encode() + b"\n" + p.read_bytes() for p in docs)
     files = {"NOTICES.TXT": notices, "SOURCE.TXZ": (out / "SOURCE.TXZ").read_bytes()}
