@@ -9,6 +9,15 @@ clear
 ps
 top
 killall
+pgrep
+pkill
+pidof
+kill
+vmstat
+tload
+watch
+pwdx
+pmap
 uptime
 free
 df

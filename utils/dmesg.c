@@ -7,6 +7,9 @@ int main(int argc, char **argv) {
         fputs("usage: dmesg [-c]\n", stderr);
         return 2;
     }
+#ifdef DISABLE_DMESG_CLEAR
+    if (argc==2) { fputs("dmesg: -c disabled at build time\n",stderr); return 2; }
+#endif
     FILE *in = fopen("/proc/kmsg","rb");
     if (!in) { perror("kmsg"); return 1; }
     char buf[1024];

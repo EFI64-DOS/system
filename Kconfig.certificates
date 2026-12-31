@@ -1,0 +1,2 @@
+comment "The CA trust bundle is included with OpenSSL"
+    depends on TLS

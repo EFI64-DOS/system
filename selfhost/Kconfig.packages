@@ -1,0 +1,479 @@
+menu "GNU Bash (required shell)"
+config PKG_BASH_EXTGLOB
+    bool "Enable extended globbing by default"
+config PKG_BASH_ASCII
+    bool "Use ASCII ranges by default"
+    default y
+config PKG_BASH_OPTIONS
+    string "Additional configure options"
+    help
+      Supported upstream options for the EDOS target configuration
+      --enable-extended-glob-default or --disable-extended-glob-default
+      --enable-glob-asciiranges-default or --disable-glob-asciiranges-default
+endmenu
+
+menu "Archive and console commands"
+
+menuconfig PKG_TAR
+    bool "tar - GNU tar"
+    default y if SELFHOST || ARCHIVES
+    select GUEST_ZLIB
+
+if PKG_TAR
+config PKG_TAR_CREATE
+    bool "Create archives"
+    default y
+config PKG_TAR_EXTRACT
+    bool "Extract archives"
+    default y
+config PKG_TAR_OPTIONS
+    string "Additional configure options"
+    help
+      Space-separated overrides, applied from left to right.
+      --bindir=/bin (default) or --bindir=/usr/bin
+      --enable-create or --disable-create
+      --enable-extract or --disable-extract
+endif
+
+menuconfig PKG_PAX
+    bool "pax - Portable archives"
+    default y if SELFHOST || ARCHIVES
+    select GUEST_ZLIB
+
+if PKG_PAX
+config PKG_PAX_CREATE
+    bool "Create archives"
+    default y
+config PKG_PAX_EXTRACT
+    bool "Extract archives"
+    default y
+config PKG_PAX_OPTIONS
+    string "Additional configure options"
+    help
+      Space-separated overrides, applied from left to right.
+      --bindir=/bin (default) or --bindir=/usr/bin
+      --enable-create or --disable-create
+      --enable-extract or --disable-extract
+endif
+
+menuconfig PKG_CPIO
+    bool "cpio - Copy archives"
+    default y if SELFHOST || ARCHIVES
+    select GUEST_ZLIB
+
+if PKG_CPIO
+config PKG_CPIO_CREATE
+    bool "Create archives"
+    default y
+config PKG_CPIO_EXTRACT
+    bool "Extract archives"
+    default y
+config PKG_CPIO_OPTIONS
+    string "Additional configure options"
+    help
+      Space-separated overrides, applied from left to right.
+      --bindir=/bin (default) or --bindir=/usr/bin
+      --enable-create or --disable-create
+      --enable-extract or --disable-extract
+endif
+
+menuconfig PKG_GZIP
+    bool "gzip - Gzip filter"
+    select GUEST_ZLIB
+
+if PKG_GZIP
+config PKG_GZIP_DECOMPRESS
+    bool "Decompress input (-d)"
+    default y
+config PKG_GZIP_OPTIONS
+    string "Additional configure options"
+    help
+      Space-separated overrides, applied from left to right.
+      --bindir=/bin (default) or --bindir=/usr/bin
+      --enable-decompress or --disable-decompress
+      --with-level=1 through --with-level=9
+endif
+
+menuconfig PKG_FIND
+    bool "find - Search directories"
+    default y if !SELFHOST
+
+if PKG_FIND
+config PKG_FIND_EXEC
+    bool "Execute commands (-exec)"
+    default y
+config PKG_FIND_OPTIONS
+    string "Additional configure options"
+    help
+      Space-separated overrides, applied from left to right.
+      --bindir=/bin (default) or --bindir=/usr/bin
+      --enable-exec or --disable-exec
+endif
+
+menuconfig PKG_DMESG
+    bool "dmesg - Kernel messages"
+    default y if !SELFHOST
+
+if PKG_DMESG
+config PKG_DMESG_CLEAR
+    bool "Allow clearing the kernel log (-c)"
+    default y
+config PKG_DMESG_OPTIONS
+    string "Additional configure options"
+    help
+      Space-separated overrides, applied from left to right.
+      --bindir=/bin (default) or --bindir=/usr/bin
+      --enable-clear or --disable-clear
+endif
+
+menuconfig PKG_CLEAR
+    bool "clear - Clear the terminal"
+    default y if !SELFHOST
+
+if PKG_CLEAR
+config PKG_CLEAR_HOME
+    bool "Move the cursor to the home position"
+    default y
+config PKG_CLEAR_OPTIONS
+    string "Additional configure options"
+    help
+      Space-separated overrides, applied from left to right.
+      --bindir=/bin (default) or --bindir=/usr/bin
+      --enable-home or --disable-home
+endif
+
+endmenu
+
+menu "Core commands"
+
+menuconfig PKG_ECHO
+    bool "echo"
+    default y if !SELFHOST
+if PKG_ECHO
+config PKG_ECHO_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_CAT
+    bool "cat"
+    default y if !SELFHOST
+if PKG_CAT
+config PKG_CAT_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_TRUE
+    bool "true"
+    default y if !SELFHOST
+if PKG_TRUE
+config PKG_TRUE_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_TTY
+    bool "tty"
+    default y if !SELFHOST
+if PKG_TTY
+config PKG_TTY_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_BASENAME
+    bool "basename"
+    default y if !SELFHOST
+if PKG_BASENAME
+config PKG_BASENAME_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_DIRNAME
+    bool "dirname"
+    default y if !SELFHOST
+if PKG_DIRNAME
+config PKG_DIRNAME_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_SLEEP
+    bool "sleep"
+    default y if !SELFHOST
+if PKG_SLEEP
+config PKG_SLEEP_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_YES
+    bool "yes"
+    default y if !SELFHOST
+if PKG_YES
+config PKG_YES_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_RMDIR
+    bool "rmdir"
+    default y if !SELFHOST
+if PKG_RMDIR
+config PKG_RMDIR_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_UNAME
+    bool "uname"
+    default y if !SELFHOST
+if PKG_UNAME
+config PKG_UNAME_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_HOSTNAME
+    bool "hostname"
+    default y if !SELFHOST
+if PKG_HOSTNAME
+config PKG_HOSTNAME_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_PRINTENV
+    bool "printenv"
+    default y if !SELFHOST
+if PKG_PRINTENV
+config PKG_PRINTENV_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_UNLINK
+    bool "unlink"
+    default y if !SELFHOST
+if PKG_UNLINK
+config PKG_UNLINK_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_PWD
+    bool "pwd"
+    default y if !SELFHOST
+if PKG_PWD
+config PKG_PWD_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_MKDIR
+    bool "mkdir"
+    default y if !SELFHOST
+if PKG_MKDIR
+config PKG_MKDIR_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_TOUCH
+    bool "touch"
+    default y if !SELFHOST
+if PKG_TOUCH
+config PKG_TOUCH_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_WHOAMI
+    bool "whoami"
+    default y if !SELFHOST
+if PKG_WHOAMI
+config PKG_WHOAMI_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_ARCH
+    bool "arch"
+    default y if !SELFHOST
+if PKG_ARCH
+config PKG_ARCH_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_FALSE
+    bool "false"
+    default y if !SELFHOST
+if PKG_FALSE
+config PKG_FALSE_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_HEAD
+    bool "head"
+    default y if !SELFHOST
+if PKG_HEAD
+config PKG_HEAD_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_LS
+    bool "ls"
+    default y if !SELFHOST
+if PKG_LS
+config PKG_LS_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_NPROC
+    bool "nproc"
+    default y if !SELFHOST
+if PKG_NPROC
+config PKG_NPROC_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_CP
+    bool "cp"
+    default y if !SELFHOST
+if PKG_CP
+config PKG_CP_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_MV
+    bool "mv"
+    default y if !SELFHOST
+if PKG_MV
+config PKG_MV_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_RM
+    bool "rm"
+    default y if !SELFHOST
+if PKG_RM
+config PKG_RM_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_DF
+    bool "df"
+    default y if !SELFHOST
+if PKG_DF
+config PKG_DF_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_DU
+    bool "du"
+    default y if !SELFHOST
+if PKG_DU
+config PKG_DU_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_CHMOD
+    bool "chmod"
+    default y if !SELFHOST
+if PKG_CHMOD
+config PKG_CHMOD_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_KILLALL
+    bool "killall"
+    default y if !SELFHOST
+if PKG_KILLALL
+config PKG_KILLALL_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_INSMOD
+    bool "insmod"
+    default y if MODULE_TOOLS
+if PKG_INSMOD
+config PKG_INSMOD_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+
+menuconfig PKG_RMMOD
+    bool "rmmod"
+    default y if MODULE_TOOLS
+if PKG_RMMOD
+config PKG_RMMOD_OPTIONS
+    string "Additional configure options"
+    help
+      Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
+endif
+endmenu
+
+menuconfig NANO
+    bool "GNU nano"
+    default y if !MINIMAL
+    depends on !SELFHOST || NANO_SOURCES
+if NANO
+config PKG_NANO_MULTIBUFFER
+    bool "Multiple file buffers"
+    default y
+config PKG_NANO_HELP
+    bool "Built-in help"
+    depends on PKG_NANO_MULTIBUFFER
+    default y
+config PKG_NANO_OPTIONS
+    string "Additional configure options"
+    help
+      --enable-help or --disable-help
+      --enable-multibuffer or --disable-multibuffer
+      Built-in help requires multiple buffers.
+      --bindir=/bin or --bindir=/usr/bin
+endif

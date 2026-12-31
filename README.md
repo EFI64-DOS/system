@@ -64,6 +64,12 @@ git clone --recurse-submodules https://github.com/EFI64-DOS/efi64-dos.git
 cd efi64-dos
 ```
 
+The local procps port builds upstream process tools for the Linux ELF
+personality. Try `ps aux`, `top`, `free -m`, `pmap 1` and `watch uptime`.
+Place `procps/` next to `system/` before configuring this build.
+New EFS formats include an ordered metadata journal. Existing installations
+keep their original format during in-place updates.
+
 Run the [build commands](#build) from `efi64-dos/`. In CLion, open `system/CMakeLists.txt` for the combined build. For a [build without bundled applications](#install-the-userland-sdk), configure with `-DBUILD_BUNDLED_APPS=OFF`. CMake fetches additional third-party sources into each component’s ignored `upstream/` directory.
 
 If you already cloned the umbrella repository without submodules, run `git submodule update --init --recursive` from its root. To update an existing workspace to the latest pinned revisions, run both commands below.
@@ -117,6 +123,23 @@ Install Homebrew `ca-certificates` or pass `-DTLS_ROOTS=/path/to/public.pem` at 
 ## Source license
 
 Copyright © 2026 EFI64-DOS contributors. Original EFI64-DOS code is available under [GPL-2.0-only OR GPL-3.0-or-later](LICENSE), at your option. Original [SDK code](SDK-LICENSE.md) uses the [MIT License](LICENSE.MIT). Third-party material retains its own terms. See [THIRD_PARTY.md](THIRD_PARTY.md), including the separate license for the console glyphs.
+
+## Direct boot from source
+
+With the [host prerequisites](#build) and local upstream sources in place,
+run these commands from the workspace. The bundled terminal menu lets you
+pick applications, kernel resource limits and the writable partition size.
+
+```sh
+make -C system defconfig PROFILE=minimal
+make -C system menuconfig
+make -C system image
+```
+
+Boot a copy of `system/build/source/efi64dos.img` and set a root password at
+first boot. Setup and GitHub package downloads are skipped. See the
+[offline build guide](KCONFIG.md) for the desktop preset, source archive,
+QEMU command and optional local files.
 
 ## Build
 
@@ -185,10 +208,28 @@ for app in test doom quake tinycc; do
 done
 ```
 
+### Experimental systemd subset
+
+With the sibling `systemd` and `gcompat` ports present, configure with `-DBUILD_SYSTEMD=ON` and rebuild
+`bootdisk` or `installer-iso`. Both managers are included. On a writable installation,
+run `systemctl set-init systemd` as root and reboot. Use `systemctl set-init runit`
+to return to the default at the next boot. The port supports simple, exec, notify and
+oneshot services in `/etc/systemd/system`. It starts `getty@tty1.service` at boot and
+launches the remaining eleven gettys on first use. The port includes
+systemd-networkd and systemd-timedated with native EFI64-DOS backends,
+IPv4 TCP/UDP socket activation, hierarchical
+service slices and ordering against kernel-mounted filesystems. Inspect these
+units with `systemctl --type=socket`, `--type=slice`, `--type=mount` or
+`--type=target`. Run `systemctl daemon-reload` after
+editing a unit and `systemctl enable NAME` to start it on subsequent boots. Existing runit scripts only run under runit.
+See the sibling `systemd/README.md` for supported directives and recovery instructions.
+
 ### Ethernet
 
-EFI64-DOS starts DHCP on the first supported Ethernet adapter (`net0`) before
-`/etc/runit/1`. Startup continues while the shell and Setup poll for a lease
+With runit and on installer media, EFI64-DOS starts DHCP on the first
+supported Ethernet adapter (`net0`) before starting PID 1. Under systemd,
+systemd-networkd starts DHCP using `/etc/systemd/network/20-wired.network`.
+Startup continues while the shell and Setup poll for a lease
 and complete address conflict detection. Use `dhcp` to wait for the lease and
 print the address, subnet mask, gateway and DNS server. With no supported
 adapter, the system boots offline.

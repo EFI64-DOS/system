@@ -8,7 +8,7 @@ import sys
 import tarfile
 
 workspace = Path(__file__).resolve().parents[2]
-components = "ca-certificates Nuklear shadow sudo jamvm boot gnu ncurses drivers efs emu2 gui installer kernel legacy lwip musl-libc net newlib openssl pkgconf runit qemu shared system tinycc zlib".split()
+components = "ca-certificates Nuklear shadow sudo jamvm boot gnu ncurses drivers efs emu2 gui installer kernel legacy libvterm lwip musl-libc net newlib openssl pkgconf runit qemu shared system tinycc zlib".split()
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
     "gawk": "support missing_d posix COPYING",
@@ -41,6 +41,7 @@ inputs = {
     "shadow": "lib src COPYING",
     "jamvm": "src COPYING",
     "ncurses": ".",
+    "libvterm": "include src LICENSE",
     "pkgconf": "COPYING AUTHORS meson.build cli libpkgconf",
     "emu2": "src LICENSE README.md",
     # The service is configured no-tests. Keep its build files and sources
@@ -168,7 +169,7 @@ def main():
     docs = [system / "THIRD_PARTY.md", system / "LICENSE", system / "LICENSE.GPL-2.0",
             system / "LICENSE.GPL-3.0", system / "SDK-LICENSE.md", system / "LICENSE.MIT",
             *sorted((system / "licenses").glob("*.txt"))]
-    docs.extend([src / "gui/cursor-pack/License.txt", src / "drivers/LICENSE", src / "drivers/LICENSE.MIT",
+    docs.extend([src / "gui/cursor-pack/License.txt", src / "libvterm/upstream/LICENSE", src / "drivers/LICENSE", src / "drivers/LICENSE.MIT",
                  *(src / "gnu" / name / "upstream/COPYING"
                    for name in ("bash", "coreutils", "gawk", "grep", "sed", "paxutils", "tar", "make")),
                  src / "gnu/wget/COPYING",

@@ -1,0 +1,48 @@
+mainmenu "EFI64-DOS guest image"
+
+config SELFHOST
+    bool
+    default y
+
+config MINIMAL
+    bool
+    default y
+
+menu "Kernel and networking"
+source "os/kernel/Kconfig"
+source "os/net/Kconfig"
+source "os/lwip/Kconfig"
+endmenu
+
+menu "UEFI disk image"
+config EFS_MIB
+    int "Writable EFS size (MiB)"
+    range 16 64
+    default 16
+    help
+      The image writer buffers the disk in RAM. The ESP adds 4 MiB.
+endmenu
+
+menu "Core libraries"
+source "Kconfig.libs"
+
+config PKG_ZLIB_OPTIONS
+    string "zlib configure options"
+    depends on GUEST_ZLIB
+    help
+      --const enables const-qualified input pointers. --static and
+      --shared must agree with the command linkage selection.
+
+config PKG_FUSE_OPTIONS
+    string "libfuse Meson options"
+    depends on PKG_FUSEHELLO || PKG_FUSELL || PKG_NTFS_3G
+    help
+      -Dsync-init=auto, -Dsync-init=always or -Dsync-init=never
+      controls the FUSE_INIT handshake. Use -Denable-custom-io=false
+      to disable custom I/O callbacks (enabled by default).
+endmenu
+
+menu "Packages"
+source "Kconfig.packages"
+source "Kconfig.extra"
+endmenu

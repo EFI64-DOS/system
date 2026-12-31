@@ -1,0 +1,99 @@
+mainmenu "EFI64-DOS source image"
+
+choice
+    prompt "Image defaults"
+    default STANDARD
+    help
+      Select a starting point on a fresh configuration. Explicit choices
+      retained in an existing .config override defaults.
+config MINIMAL
+    bool "Small console"
+config STANDARD
+    bool "Console with utilities and development tools"
+config DESKTOP
+    bool "Graphical desktop and examples"
+endchoice
+
+config NANO_SOURCES
+    bool
+
+config SELFHOST
+    bool
+
+menu "Boot and storage"
+source "boot/Kconfig"
+source "legacy/Kconfig"
+source "efs/Kconfig"
+source "qemu/Kconfig"
+source "kernel/Kconfig"
+source "net/Kconfig"
+source "lwip/Kconfig"
+source "installer/Kconfig"
+source "drivers/Kconfig"
+source "emu2/Kconfig"
+osource "systemd/Kconfig"
+source "system/Kconfig.core"
+endmenu
+
+menu "Packages"
+source "system/selfhost/Kconfig.packages"
+menu "Filesystems"
+osource "libfuse/Kconfig"
+osource "ntfs-3g/Kconfig"
+endmenu
+menu "Console and accounts"
+source "gnu/Kconfig"
+osource "procps/Kconfig"
+osource "sudo/Kconfig"
+source "shadow/Kconfig"
+osource "openssl/Kconfig"
+source "system/Kconfig.certificates"
+endmenu
+
+menu "Desktop, games and language runtimes"
+source "gui/Kconfig"
+osource "st/Kconfig"
+osource "test/Kconfig"
+osource "doom/Kconfig"
+osource "quake/Kconfig"
+osource "jamvm/Kconfig"
+osource "Nuklear/Kconfig"
+osource "cpython/Kconfig"
+endmenu
+
+menu "Development tools"
+source "tinycc/Kconfig"
+osource "pkgconf/Kconfig"
+osource "nasm/Kconfig"
+osource "cmake/Kconfig"
+osource "ninja/Kconfig"
+config GUEST_MCONF
+    bool "Classic ncurses menuconfig for guest builds"
+    select MAKE
+    help
+      Install the native Kconfig menu. The self-hosting profile also
+      supplies a configurable source tree, CMake, Ninja and compilers.
+osource "perl/Kconfig"
+osource "perlpowertools/Kconfig"
+osource "git/Kconfig"
+osource "rust/Kconfig"
+endmenu
+
+endmenu
+
+menu "Additional host SDK build targets"
+osource "SDL/Kconfig"
+osource "glfw/Kconfig"
+osource "llvm/Kconfig"
+osource "gcompat/Kconfig"
+endmenu
+
+menu "Core libraries"
+source "system/selfhost/Kconfig.libs"
+source "shared/Kconfig"
+source "newlib/Kconfig"
+source "musl-libc/Kconfig"
+source "ncurses/Kconfig"
+source "runit/Kconfig"
+source "zlib/Kconfig"
+endmenu

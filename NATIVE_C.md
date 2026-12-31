@@ -579,7 +579,9 @@ Setup writes root-owned /etc/passwd, /etc/group and /etc/hostname (0644),
 /etc/shadow and /etc/gshadow (0600), and /etc/sudoers (0440). The kernel
 requires the caller to appear explicitly in the admin member list and
 `%admin ALL=(ALL:ALL) ALL` in sudoers. The limited policy parser also accepts
-`Defaults pwfeedback` and `Defaults !pwfeedback`. Fresh installations enable
+`Defaults pwfeedback`, `Defaults !pwfeedback` and `Defaults lecture = once`.
+Fresh installations show a reminder until the first successful sudo
+authentication for each UID and enable
 asterisks at the sudo prompt. Existing installations without this setting
 retain hidden input. The setting has no effect on login or su.
 The `hostname` command, Bash, `gethostname()` and `uname -n` read the local
@@ -608,7 +610,7 @@ Existing private seven-field databases are converted on a successful
 password login or update. Legacy verifiers are upgraded individually on
 password authentication. New accounts receive `/home/NAME` and `/bin/sh.exe`.
 
-Root can also create a locked account with `useradd -u 1001 bob` and set
+Root can also create a locked account with upstream Shadow `useradd -m -u 1001 bob` and set
 its password with `passwd bob`. Use `passwd -l bob`, `passwd -u bob`,
 `passwd -S bob`, `chage -M 90 bob` and `chage -E 22000 bob` to lock,
 unlock, inspect, set maximum password age and set expiry in Unix days.

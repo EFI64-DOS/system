@@ -96,6 +96,10 @@ int main(int argc,char **argv) {
         else if (!strcmp(key,"-type") && (!strcmp(argv[i],"f") || !strcmp(argv[i],"d")))
             t->kind=TYPE;
         else if (!strcmp(key,"-exec")) {
+#ifdef DISABLE_FIND_EXEC
+            fputs("find: -exec disabled at build time\n",stderr);
+            return 2;
+#endif
             filter.action=1;
             t->kind=EXEC;
             while (i<argc && strcmp(argv[i],";")) { t->count++; i++; }

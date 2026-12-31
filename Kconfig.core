@@ -1,0 +1,9 @@
+config MODULE_TOOLS
+    bool "Select insmod and rmmod by default"
+    default y if !MINIMAL
+config OFFLINE
+    bool "Require local source trees and cached archives"
+    default y
+    help
+      Stop if a selected upstream checkout or archive is missing.
+      Disable only to prepare missing sources on a connected build host.

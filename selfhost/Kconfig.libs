@@ -1,0 +1,17 @@
+choice
+    prompt "Command runtime and compression linkage"
+    default LINK_DYNAMIC
+    help
+      Applies to the shared command family, user zlib and archive engine.
+      Firmware, kernel and standalone runtimes keep their required ABI.
+config LINK_DYNAMIC
+    bool "Dynamic (.dynll)"
+config LINK_STATIC
+    bool "Static (embed libraries in commands)"
+endchoice
+config GUEST_ZLIB
+    bool "User zlib"
+    help
+      Selected automatically for zlib consumers. Dynamic builds include the
+      shared library. Static builds link it into consumers and install the
+      archive only when building the SDK.
