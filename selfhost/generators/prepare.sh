@@ -26,7 +26,10 @@ case "$job" in
         ;;
     cursors)
         cd /src/gen/gui
-        tcc -I/src/os/zlib/upstream "$gen/cursors.c" -lz -o cursors.exe
+        z=/src/os/zlib/upstream
+        tcc -I"$z" -DHAVE_UNISTD_H -U_WIN32 -U_WIN64 "$gen/cursors.c" \
+            "$z/inflate.c" "$z/inftrees.c" "$z/inffast.c" "$z/zutil.c" \
+            "$z/crc32.c" "$z/adler32.c" -o cursors.exe
         ./cursors.exe >gui_cursors.h.tmp
         mv gui_cursors.h.tmp gui_cursors.h
         ;;

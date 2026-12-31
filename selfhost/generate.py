@@ -52,9 +52,13 @@ def export_generators(root, dest, stage):
         sub.write_text(sub.read_text().replace('gnu* | android*','efi64dos* | gnu* | android*'))
 
     commands = []
+    targets = []
     def rule(job, outputs, inputs, args=''):
         def paths(items):
             return ' '.join('"/src/'+p.relative_to(dest).as_posix()+'"' for p in items)
+        if not outputs:
+            raise ValueError(f"No outputs found for {job}")
+        targets.append(paths(outputs))
         commands.append(f'add_custom_command(OUTPUT {paths(outputs)}\n'
                         f'  COMMAND /bin/sh.exe /src/generators/prepare.sh {job} {args}\n'
                         f'  DEPENDS /src/generators/prepare.sh {paths(inputs)} VERBATIM)')
@@ -92,7 +96,13 @@ def export_generators(root, dest, stage):
         (gui/'gui_cursors.h').unlink()
         for name in ('pointer_b','hand_small_point','hand_small_open','hand_small_closed','resize_a_diagonal_mirror'):
             stage(root/f'gui/cursor-pack/PNG/Outline/Default/{name}.png',f'gen/gui/{name}.png')
-        rule('cursors',[gui/'gui_cursors.h'],[g/'cursors.c',zd/'zconf.h',*sorted(gui.glob('*.png'))])
+        for name in ('inflate','inftrees','inffast','zutil','crc32','adler32'):
+            stage(z/(name+'.c'))
+        for header in z.glob('*.h'):
+            if header.name != 'zconf.h':
+                stage(header)
+        rule('cursors',[gui/'gui_cursors.h'],[g/'cursors.c',zd/'zconf.h',
+             *sorted(zd.glob('*.[ch]')),*sorted(gui.glob('*.png'))])
     if nasm.exists():
         rules = (dest/'extra.cmake').read_text()
         files = sorted(set(re.findall(r'"/src/(gen/nasm/src/[^"]+\.[ch])"',rules)))
@@ -101,4 +111,5 @@ def export_generators(root, dest, stage):
                              nasm/'configure.ac',nasm/'version',
                              *sorted(p for p in nasm.rglob('*') if p.suffix in
                                      ('.pl','.ph','.mac','.dat','.m4','.pm'))])
+    commands.append('add_custom_target(generated DEPENDS '+' '.join(targets)+')')
     (dest/'generate.cmake').write_text('\n'.join(commands)+'\n')

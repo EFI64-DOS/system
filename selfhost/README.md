@@ -9,12 +9,12 @@ No template disk, installed account data or source machine credentials are
 copied into the result.
 
 This is a bootstrap build. It still uses prebuilt toolchains, SDK libraries
-and Newlib archives. The host prepares a source list, generated Bash
-builtins and platform headers. The guest builds from those sources offline.
+and Newlib archives. The host exports a source list, target port adaptations and
+the Flex/Bison parser for Kconfig. The guest builds from those sources offline.
 The output boots with UEFI only. It contains Bash and its builtins, login
 and init. The guest compiles core command sources and the archive engine.
-The selfhost profile also exports C, assembly, headers, generated source
-tables and build rules for 18 additional programs. Their compilation and
+The selfhost profile also exports C, assembly, headers, generator
+inputs and build rules for 18 additional programs. Their compilation and
 linking happen in the guest, including musl, startup code, PAM, ncurses,
 libvterm, libfuse and zlib. The kernel's separate Newlib archives under
 `/src/sdk/lib` are only inputs to the kernel link.
@@ -124,9 +124,20 @@ Under **Core libraries**, zlib accepts `--const` and the matching
 `-Dsync-init=always`, `-Dsync-init=never` and `-Denable-custom-io=true`
 or `-Denable-custom-io=false`. These affect all consumers.
 
-The host still generates target configuration headers, parser sources and
-instruction tables. The guest does not run upstream configure scripts or
-regenerate these tables. Changing unlisted platform probes or adding source
+Run `make generated` in `/src` to prepare all exported generators offline.
+Normal builds request only the outputs needed by the selected targets.
+The guest runs upstream configure for zlib, ncurses and NASM. NASM also
+runs aclocal, autoheader, autoconf and the upstream Perl table rules.
+The guest builds Bash's mkbuiltins from C and reads its .def files,
+extracts GNU tar data and converts the desktop cursor PNGs to C.
+These jobs use the development disk's Perl, Autotools and native compilers.
+Under emulation the first run can take several minutes per package.
+Look in `/src/gen/nasm/src/config.log` or
+`/src/os/ncurses/upstream/config.log` for failed configure probes.
+
+Bash and the other adapted ports still use checked-in target settings.
+The guest does not bootstrap its own toolchain or recreate the host Ninja
+dependency database. Changing unlisted platform probes or adding source
 files to the profile requires another export. After changing a supported
 option in `make menuconfig`, Ninja rebuilds affected translation units on
 the next `make packages`. For example, set Hello to `--prefix=/usr` and

@@ -40,8 +40,14 @@ static int shape(const char *name,const char *role,int x,int y) {
         i+=len+12;
     }
     int step=png[25]==3 ? 1 : 4, pitch=32*step+1;
-    uLongf length=sizeof rows;
-    if (uncompress(rows,&length,compressed,n)!=Z_OK || length!=32*pitch) return 1;
+    z_stream stream = {0};
+    stream.next_in=compressed;
+    stream.avail_in=n;
+    stream.next_out=rows;
+    stream.avail_out=sizeof rows;
+    if (inflateInit(&stream)!=Z_OK) return 1;
+    int status=inflate(&stream,Z_FINISH);
+    if (inflateEnd(&stream)!=Z_OK || status!=Z_STREAM_END || stream.total_out!=32*pitch) return 1;
     printf("static const Pointer pointer%s = {%d, %d, {\n",role,x,y);
     for (int r=0;r<32;r++) {
         byte *row=rows+pitch*r+1;
