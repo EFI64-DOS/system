@@ -347,17 +347,10 @@
       "sources": [
         {
           "repo": "EFI64-DOS/quake",
-          "revision": "b552f31caf73d5e515491167f348275442fe82cf",
-          "sha256": "293929cd104a2759a735722b08750a10dcb24e501b3e9923c38d729318f618ee",
+          "revision": "2f5f4c6739efd04a4dff7f727b5f0b7d7369ab9c",
+          "sha256": "1c986338b9078bd1238ea7c24615e217235a3c144fa88e96386bfc1812faa2a1",
           "files": [
-            "src/quakegeneric_efi64dos.c"
-          ]
-        },
-        {
-          "repo": "erysdren/quakegeneric",
-          "revision": "13052102577c629650cf07a46151a4b6e1b19c3c",
-          "sha256": "d3e28d17bfc0dc202a858976a78b7b1242702d662148414114f0c9f8bf19d371",
-          "files": [
+            "src/quakegeneric_efi64dos.c",
             "source/adivtab.h",
             "source/anorms.h",
             "source/bspfile.h",
