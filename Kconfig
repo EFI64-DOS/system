@@ -62,6 +62,7 @@ osource "cpython/Kconfig"
 endmenu
 
 menu "Development tools"
+osource "epkg/Kconfig"
 source "tinycc/Kconfig"
 osource "pkgconf/Kconfig"
 osource "nasm/Kconfig"

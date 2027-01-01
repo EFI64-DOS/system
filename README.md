@@ -159,7 +159,7 @@ arguments to the script. The script needs Git, Python 3, CMake, Ninja and
 the cross toolchain described below. The resulting image is in the selected
 build directory.
 
-OpenSSL configuration also requires Perl and make. The current toolchain targets an Apple Silicon macOS host with Xcode command-line tools, CMake 4.4 or newer, Ninja, Git, Homebrew LLVM and LLD under `/opt/homebrew`, NASM, Python 3 with Pillow for the default icon pack, and a JDK 8 for compiling GNU Classpath. Set `-DJAMVM_JDK=/path/to/Contents/Home` to override the JDK found by `/usr/libexec/java_home -v 1.8`.
+OpenSSL configuration also requires Perl and make. The current toolchain targets an Apple Silicon macOS host with Xcode command-line tools, CMake 4.4 or newer, Ninja, Git, Homebrew LLVM and LLD under `/opt/homebrew`, NASM, Python 3, and a JDK 8 for compiling GNU Classpath. The optional Chicago95 icon pack needs Pillow. Set `-DJAMVM_JDK=/path/to/Contents/Home` to override the JDK found by `/usr/libexec/java_home -v 1.8`.
 
 Two external prerequisites are specific to this port. Install x86-64 GNU-EFI headers under `/usr/local/include/efi` and the target Newlib headers and static libc/libm under `/usr/local/efi64dos-newlib/x86_64-elf`. The development machine uses Newlib 4.3.0.20230120. Its configuration targets x86_64-elf with --disable-newlib-supplied-syscalls and --disable-multilib. The target compiler is Clang with --target=x86_64-unknown-windows -ffreestanding -fno-stack-protector -mno-red-zone -fshort-wchar -U_WIN32 -U_WIN64 -D__wchar_t=__newlib_wchar_t, using llvm-ar and llvm-ranlib. These prerequisites are not fetched by CMake. Check the paths in `system/cmake/Platform.cmake` and `system/x86_64-efi-toolchain.cmake` if your installation differs.
 
@@ -344,7 +344,7 @@ The display server starts `EXPLORER.EXE` to manage the desktop and windows.
 Each folder window runs another Explorer process. Notes and Task Manager
 run as `NOTES.EXE` and `TASKMGR.EXE`. All four executables belong in `/bin`. From a GUI terminal, run
 `explorer /bin`, `notes` or `taskmgr` to open a window on the same desktop.
-The published installer uses built-in icons. For a development build, `-DGUI_CHICAGO95=ON` enables the optional icon pack. Review its [terms](THIRD_PARTY.md) before redistribution.
+The published installer and clean-checkout source build use built-in icons. For a development build, `-DGUI_CHICAGO95=ON` enables the optional icon pack after fetching its artwork. Review its [terms](THIRD_PARTY.md) before redistribution.
 
 Click Start or press F10 for shortcuts from `/home/<username>/.start`.
 Ctrl-N opens another Explorer. Each folder opened from Start gets its own

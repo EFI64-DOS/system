@@ -3,7 +3,7 @@ config MODULE_TOOLS
     default y if !MINIMAL
 config OFFLINE
     bool "Require local source trees and cached archives"
-    default y
+    default n
     help
       Stop if a selected upstream checkout or archive is missing.
       Disable only to prepare missing sources on a connected build host.

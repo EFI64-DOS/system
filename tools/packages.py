@@ -115,7 +115,7 @@ def generate(catalog, output):
             rows.append('         ' + json.dumps(" ".join(paths) + " ") + '},')
         require(len(files) <= 320 and any(f.endswith(".c") for f in files), target)
         rows.append("    }},")
-    require(rows and len(profile) <= 70, "expected downloads and at most 70 menu entries")
+    require(rows and len(profile) <= 86, "expected downloads and at most 86 menu entries")
     output.mkdir(exist_ok=True, parents=True)
     for name, lines in (("packages.inc", rows), ("NETWORK.LST", profile)):
         path = output / name

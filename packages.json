@@ -11,6 +11,8 @@
     "! /bin/LOGIN.EXE",
     "! /bin/PASSWD.EXE",
     "! /bin/SU.EXE",
+    "! /usr/bin/EPKG.EXE",
+    "! /usr/share/EPKG-LICENSE.txt",
     "! /bin/SUDO.EXE",
     "! /bin/CHPASSWD.EXE",
     "! /usr/lib/ld-musl-x86_64.so.1",
