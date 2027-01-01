@@ -171,8 +171,10 @@ def main():
     with tarfile.open(out / "SOURCE.TXZ", "w:xz", preset=9) as archive:
         # Avoid a per-file PAX header for host-specific fractional mtimes.
         def normalize(info):
-            # Development screenshots may show optional artwork excluded from release media.
-            if info.name == "EFI64-DOS/system/docs/screenshots":
+            # Development screenshots and ncurses' standalone test programs
+            # are not inputs to the installer or the guest source build.
+            if info.name in ("EFI64-DOS/system/docs/screenshots",
+                             "EFI64-DOS/ncurses/upstream/test"):
                 return None
             info.mtime = 0
             info.uid = info.gid = 0
