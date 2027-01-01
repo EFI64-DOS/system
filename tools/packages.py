@@ -68,7 +68,7 @@ def generate(catalog, output):
                 "make.exe": {"/bin/make.exe"},
                 "perl.exe": {"/usr/bin/perl.exe"},
                 "autoreconf": {"/usr/bin/autoreconf"},
-                "git.exe": {"/usr/bin/git.exe", "/usr/bin/git-remote-https.exe", "/usr/share/GIT-LICENSE.txt"},
+                "git.exe": {"/usr/bin/git.exe", "/usr/bin/git-remote-http.exe", "/usr/bin/git-remote-https.exe", "/usr/share/GIT-LICENSE.txt"},
                 "rustc.exe": {"/usr/bin/rustc.exe", "/usr/bin/efi64dos-rust-link.exe", "/usr/share/RUST-LICENSE.txt"},
                 "cargo.exe": {"/usr/bin/cargo.exe", "/usr/share/CARGO-LICENSE.txt"},
             }

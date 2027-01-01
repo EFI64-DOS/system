@@ -16,7 +16,11 @@
 #ifdef __sun__
 #define CURS_MACROS
 #endif
+#ifdef __EFI64DOS__
+#include <curses.h>
+#else
 #include <ncurses.h>
+#endif
 
 #define TR(params) _tracef params
 

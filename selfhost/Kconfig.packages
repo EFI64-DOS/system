@@ -356,6 +356,24 @@ config PKG_LS_OPTIONS
       Native command. Accepts --bindir=/bin or --bindir=/usr/bin.
 endif
 
+menuconfig PKG_DIR
+    bool "dir (ls -C -b)"
+    default y if !SELFHOST
+    select PKG_LS
+if PKG_DIR
+config PKG_DIR_OPTIONS
+    string "Additional configure options"
+endif
+
+menuconfig PKG_VDIR
+    bool "vdir (ls -l -b)"
+    default y if !SELFHOST
+    select PKG_LS
+if PKG_VDIR
+config PKG_VDIR_OPTIONS
+    string "Additional configure options"
+endif
+
 menuconfig PKG_NPROC
     bool "nproc"
     default y if !SELFHOST

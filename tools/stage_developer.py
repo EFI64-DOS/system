@@ -13,6 +13,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("stage", type=Path)
 parser.add_argument("output", type=Path, help="new directory for package Git repositories")
 parser.add_argument("--work", type=Path, default=Path("build/native"))
+parser.add_argument("--only", choices=("git", "rustc", "cargo"), help="Stage one package")
 args = parser.parse_args()
 args.output.mkdir(parents=True)
 catalog = json.loads(manifest.read_text())
@@ -53,15 +54,17 @@ def notices(name):
 
 commit_id = re.search(r'REVISION\s*=\s*["\']([a-f0-9]{40})', (root/"rust/toolchain.py").read_text())[1]
 sysroot = args.stage / "usr/lib/rustlib" / triple
-if not (sysroot/"lib").is_dir():
+if args.only in (None, "rustc", "cargo") and not (sysroot/"lib").is_dir():
     raise SystemExit("Missing Rust sysroot")
-libs = sorted(str(f.relative_to(args.stage)) for f in sysroot.rglob("*") if f.is_file())
+libs = sorted(str(f.relative_to(args.stage)) for f in sysroot.rglob("*") if f.is_file()) if args.only in (None, "rustc") else []
 common = (root/"system/LICENSE.MIT").read_bytes() + (root/"musl-libc/upstream/COPYRIGHT").read_bytes()
 for tool, repo, files in [
-    ("git","git",["usr/share/GIT-LICENSE.txt","usr/bin/git-remote-https.exe","usr/bin/git.exe"]),
+    ("git","git",["usr/share/GIT-LICENSE.txt","usr/bin/git-remote-http.exe","usr/bin/git-remote-https.exe","usr/bin/git.exe"]),
     ("rustc","rust",["usr/share/RUST-LICENSE.txt", *libs, "usr/bin/efi64dos-rust-link.exe","usr/bin/rustc.exe"]),
     ("cargo","rust",["usr/share/CARGO-LICENSE.txt","usr/bin/cargo.exe"]),
 ]:
+    if args.only and tool != args.only:
+        continue
     folder = args.output / tool
     folder.mkdir()
     source = {"repo":"EFI64-DOS/"+repo, "files":[]}
@@ -77,7 +80,8 @@ for tool, repo, files in [
             if tool != "git":
                 data += notices(tool)
             else:
-                data += b"\nCorresponding source: https://github.com/EFI64-DOS/git/tree/packages/source-0.1.0\n"
+                data += ("\nCorresponding source: https://github.com/EFI64-DOS/git/tree/"
+                         + commit(root/"git") + "\n").encode()
             (folder/alias).write_bytes(data)
         else:
             assert src.stat().st_size < 100*1024*1024

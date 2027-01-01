@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+set(bash_defines "-DCONF_HOSTTYPE=\"x86_64\"" "-DCONF_MACHTYPE=\"x86_64-unknown-efi64dos\"" "-DCONF_OSTYPE=\"efi64dos\"" "-DCONF_VENDOR=\"unknown\"" "-DHAVE_CONFIG_H" "-DHAVE_DPRINTF" "-DLOCALEDIR=\"/usr/share/locale\"" "-DO_NDELAY=O_NONBLOCK" "-DPACKAGE=\"bash\"" "-DPROGRAM=\"bash\"" "-DSHELL" "-D_MBCS" )
+set(b /src/gen/gnu/bash/port)
+include(os/gnu/bash/sources.cmake)
+file(GLOB builtins ${b}/builtins/*.c)
+list(APPEND builtins ${bash_outputs})
+list(REMOVE_DUPLICATES builtins)
+list(FILTER builtins EXCLUDE REGEX "/(mkbuiltins|complete|psize|gen-helpfiles)[.]c$|[.]h$")
+set(shell_sources ${shell} ${builtins} /src/os/gnu/bash/src/syntax.c
+    /src/os/gnu/bash/src/port.c /src/os/gnu/bash/src/commands.c /src/os/gnu/bash/src/jump.S
+    /src/os/gnu/gnulib/src/passwd.c /src/os/gnu/gnulib/src/posix.c)
+set(bash_inputs ${shell_sources} ${bash_outputs} port_headers)
+foreach(unit IN LISTS shell_sources)
+    if(unit MATCHES "/(eval|braces|redir|xmalloc|stringvec|reallocarray|glob|printf|port|commands|passwd|posix)[.]c$|[.]S$")
+        list(APPEND gcc_sources ${unit})
+    else()
+        string(REPLACE "${b}/" "" relative "${unit}")
+        list(APPEND tcc_sources ${relative})
+    endif()
+endforeach()

@@ -10,6 +10,16 @@ gen=/src/generators
 job=$1
 shift
 case "$job" in
+    parser)
+        out=/src/gen/tools/kconfig/mconf
+        grammar=/src/os/system/tools/kconfig/mconf
+        mkdir -p "$out"
+        cd "$out"
+        export M4=/usr/bin/m4.exe
+        /usr/bin/bison.exe -t --defines=parser.tab.h -o parser.tab.c "$grammar/parser.y"
+        /usr/bin/flex.exe -o lexer.lex.c "$grammar/lexer.l"
+        test -s parser.tab.c && test -s parser.tab.h && test -s lexer.lex.c
+        ;;
     zlib)
         cd /src/os/zlib/upstream
         SFLAGS=-I. sh configure --static "$@"

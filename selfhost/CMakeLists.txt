@@ -3,12 +3,16 @@
 cmake_minimum_required(VERSION 3.24)
 project(EFI64DOSGuest NONE)
 set_property(GLOBAL PROPERTY RULE_MESSAGES OFF)
+if(MENU_ONLY)
+    include(menu.cmake)
+    return()
+endif()
 include(settings.cmake)
 include(kernel.cmake)
 add_custom_command(OUTPUT KERNEL.EXE
     COMMAND /usr/bin/lld-link.exe /nodefaultlib /machine:x64 /subsystem:native
-            /entry:KernelMain /base:0x200000 /fixed:no /out:KERNEL.EXE @/src/objects.rsp
-    DEPENDS ${objects} /src/objects.rsp /src/sdk/lib/libc.a /src/sdk/lib/libm.a
+            /entry:KernelMain /base:0x200000 /fixed:no /out:KERNEL.EXE @objects.rsp
+    DEPENDS ${objects} objects.rsp
     VERBATIM)
 add_custom_target(kernel DEPENDS KERNEL.EXE)
 add_custom_command(OUTPUT repack.exe

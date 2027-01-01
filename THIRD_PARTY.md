@@ -59,13 +59,13 @@ Keep Apache-2.0 OpenSSL separate from GPL-2.0-only programs. See the [Apache com
 ### Optional development tools
 
 Setup retrieves these independent packages only on request. The ISO carries
-the trusted catalog, not the tool binaries. The small Git remote helper uses
-the system TLS service across IPC. Neither Git nor the GNU programs link
+the trusted catalog, not the tool binaries. Git's HTTPS helper uses
+the system TLS service across IPC; its HTTP helper uses native TCP. Neither Git nor the GNU programs link
 libssl or libcrypto. The SDK startup code is MIT licensed.
 
 * [Git](https://github.com/EFI64-DOS/git) uses GPL-2.0-only with per-file
-  exceptions, including LGPL regex code. The [matching source archive](https://github.com/EFI64-DOS/git/tree/packages/source-0.1.0)
-  and installed GIT-LICENSE.txt cover the port, Git and its dependencies.
+  exceptions, including LGPL regex code. Its source repository and installed
+  GIT-LICENSE.txt cover the port, Git and its dependencies.
 * [Rust and Cargo](https://github.com/EFI64-DOS/rust) use the upstream
   MIT or Apache-2.0 options as applicable. The LLVM libraries use Apache-2.0
   with the LLVM exception. RUST-LICENSE.txt and CARGO-LICENSE.txt include

@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: MIT
 set -eu
 cd "$(dirname "$0")/../.."
-bootstrap=${1:-system/build/min}
+bootstrap=${1:-system/build/bootstrap}
 gcc=${2:-build/guest-gcc}
 overlay=$(mktemp -d "$PWD/build/selfroot.XXXXXX")
 echo "Guest overlay $overlay"
-# A bootstrap profile can omit commands from its own disk. Export the full
-# compilation database for the core menu even in that case.
-cmake --build "$bootstrap" --target bootdisk gnu_commands commands_runtime user_zlib -j "${JOBS:-6}"
+# Port adaptations and SDK headers come from the configured bootstrap.
+# Do not require a populated Ninja database or an already linked kernel.
+python3 -B system/selfhost/parser-sources.py
+cmake --build "$bootstrap" --target linux-runtime -j "${JOBS:-6}"
+sh system/selfhost/parser-tools.sh "$overlay" "$(cd "$bootstrap" && pwd)/linux-ports/linuxmusl/installed"
 python3 -B system/selfhost/export.py "$bootstrap" "$overlay"
 mkdir -p "$overlay/usr/bin" "$overlay/usr/lib64"
 cp build/guest-linker/usr/bin/lld-link.exe "$overlay/usr/bin/"

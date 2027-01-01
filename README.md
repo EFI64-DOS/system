@@ -143,6 +143,22 @@ QEMU command and optional local files.
 
 ## Build
 
+For an interactive source build from a flat workspace, run the script below
+from the workspace root. It fetches missing repositories listed by the
+EFI64-DOS umbrella checkout, opens the classic `menuconfig` interface, then
+configures and builds the image after you exit the menu. The combined CMake
+build fetches pinned third-party source checkouts as needed. Existing source
+directories and local changes are left in place.
+
+```sh
+./system/build-source.sh
+```
+
+Pass Make variable assignments such as `JOBS=8` or `O=build/my-image` as
+arguments to the script. The script needs Git, Python 3, CMake, Ninja and
+the cross toolchain described below. The resulting image is in the selected
+build directory.
+
 OpenSSL configuration also requires Perl and make. The current toolchain targets an Apple Silicon macOS host with Xcode command-line tools, CMake 4.4 or newer, Ninja, Git, Homebrew LLVM and LLD under `/opt/homebrew`, NASM, Python 3 with Pillow for the default icon pack, and a JDK 8 for compiling GNU Classpath. Set `-DJAMVM_JDK=/path/to/Contents/Home` to override the JDK found by `/usr/libexec/java_home -v 1.8`.
 
 Two external prerequisites are specific to this port. Install x86-64 GNU-EFI headers under `/usr/local/include/efi` and the target Newlib headers and static libc/libm under `/usr/local/efi64dos-newlib/x86_64-elf`. The development machine uses Newlib 4.3.0.20230120. Its configuration targets x86_64-elf with --disable-newlib-supplied-syscalls and --disable-multilib. The target compiler is Clang with --target=x86_64-unknown-windows -ffreestanding -fno-stack-protector -mno-red-zone -fshort-wchar -U_WIN32 -U_WIN64 -D__wchar_t=__newlib_wchar_t, using llvm-ar and llvm-ranlib. These prerequisites are not fetched by CMake. Check the paths in `system/cmake/Platform.cmake` and `system/x86_64-efi-toolchain.cmake` if your installation differs.

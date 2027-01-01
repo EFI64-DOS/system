@@ -511,11 +511,12 @@
         "repo": "EFI64-DOS/git",
         "files": [
           "/usr/share/GIT-LICENSE.txt",
+          "/usr/bin/git-remote-http.exe",
           "/usr/bin/git-remote-https.exe",
           "/usr/bin/git.exe"
         ],
-        "revision": "abd61ee9fc8a941e8afca1ba97631858c45560e1",
-        "sha256": "d518cafe5ffc592f2bbc37183acabac0b6e93d935e458cb684090d25c735c69a"
+        "revision": "31931e4109c0a9964989a5391a2730b794acb4f2",
+        "sha256": "9eb47c716019616f447428e99b366f615b57b812c55b97b8d08d1d381712531d"
       }
     },
     "rustc.exe": {

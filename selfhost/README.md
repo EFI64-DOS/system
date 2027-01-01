@@ -8,16 +8,18 @@ a journaled EFS partition. It reads the build outputs and runit scripts.
 No template disk, installed account data or source machine credentials are
 copied into the result.
 
-This is a bootstrap build. It still uses prebuilt toolchains, SDK libraries
-and Newlib archives. The host exports a source list, target port adaptations and
-the Flex/Bison parser for Kconfig. The guest builds from those sources offline.
-The output boots with UEFI only. It contains Bash and its builtins, login
-and init. The guest compiles core command sources and the archive engine.
-The selfhost profile also exports C, assembly, headers, generator
-inputs and build rules for 18 additional programs. Their compilation and
-linking happen in the guest, including musl, startup code, PAM, ncurses,
-libvterm, libfuse and zlib. The kernel's separate Newlib archives under
-`/src/sdk/lib` are only inputs to the kernel link.
+Guest CMake discovers sources on disk and applies the component build rules
+in `/src/*.cmake`. It creates the Ninja graph and kernel response file in
+`/work`. The source tree carries no precompiled Newlib archives, generated
+Kconfig parser or host compilation database. The development disk still
+supplies the bootstrap compilers, SDK headers and libraries, and prepared
+port sources. The resulting minimal disk boots with UEFI.
+
+The full development profile includes 18 additional application targets.
+Their guest builds include musl, startup code, PAM, ncurses, libvterm,
+libfuse and zlib. The kernel uses a separate freestanding Newlib profile.
+Its archives contain the libc and math routines needed by the kernel,
+not the entire general-purpose Newlib distribution.
 
 ## Prepare the development disk on the host
 
@@ -36,17 +38,19 @@ make -C system image KCONFIG_CONFIG=build/bootstrap.config O=build/bootstrap
 system/selfhost/prepare.sh system/build/bootstrap build/guest-gcc
 ```
 
-Use `PROFILE=minimal` for a smaller bootstrap. The selfhost profile includes
-GNU Make, NASM, mconf, nano, the desktop, FUSE, NTFS and examples. Enable
-other native programs with `make -C system menuconfig KCONFIG_CONFIG=build/bootstrap.config`
-before preparing the disk. Each EDOS executable linked with TinyCC in that
-bootstrap needs a source recipe for each compilation unit and library.
-Tools distributed only as binary overlays, Linux ELF programs, external
-toolchains and installer-only files have no guest link recipe. Keep larger
-bootstraps within the free space of the development image or increase
-`CONFIG_EFS_MIB` in `dev.config`.
+Use `PROFILE=minimal` for a smaller bootstrap without the extra application
+menu. Use the selfhost profile for the full set of port sources. The
+preparation script reads the bootstrap configuration and adapted source
+directories. The host Ninja dependency log is unnecessary.
 
-Keep the host build directory intact for its Ninja dependency database.
+Preparation builds GNU Bison 3.8.2 and Flex 2.6.4 for the guest's Linux
+x86-64 ABI as static PIEs linked with musl. They use the guest's GNU M4.
+The first run downloads checksum-pinned source distributions if missing.
+For offline preparation unpack the corresponding release archives under
+`gnu/bison/upstream` and `flex/upstream` first. Both must include
+`configure` and the release bootstrap sources. Host tools still build
+the initial development disk and its SDK.
+
 The script creates a separate overlay under `build/` and writes
 `system/build/selfdev/efi64dos.img`. Use a disposable writable copy when
 experimenting. This disk is separate from the installer ISO.
@@ -61,6 +65,13 @@ cd /src
 make menuconfig
 make
 ```
+
+Run `make parser` to generate the Kconfig grammar and scanner alone.
+`make mconf` then builds `/work/menu/menuconfig.exe` with the guest SDK and
+`make menuconfig` runs it. The separately selectable mconf package builds
+its own ncurses dependency. Run `make newlib` to compile the kernel archives
+`/work/kernel-libc.a` and `/work/kernel-libm.a` using guest GCC and ar.
+`make kernel` builds both automatically.
 
 The classic ncurses menu reads `/src/Kconfig` and saves `/src/.config`.
 Use Enter for menus and numeric settings, Space to toggle and Tab to
@@ -136,9 +147,8 @@ Look in `/src/gen/nasm/src/config.log` or
 `/src/os/ncurses/upstream/config.log` for failed configure probes.
 
 Bash and the other adapted ports still use checked-in target settings.
-The guest does not bootstrap its own toolchain or recreate the host Ninja
-dependency database. Changing unlisted platform probes or adding source
-files to the profile requires another export. After changing a supported
+To add files to an existing component, edit its guest CMake recipe when
+the file is outside the component's discovery patterns. After changing a supported
 option in `make menuconfig`, Ninja rebuilds affected translation units on
 the next `make packages`. For example, set Hello to `--prefix=/usr` and
 check `/work/packages.inc` for `/usr/bin/hello.exe`.
@@ -157,7 +167,7 @@ an older Unix Makefiles build. The two generators use different caches.
 GCC and NASM generate kernel objects and LLD links
 PE32+ images. GCC handles Bash files requiring compiler builtins or
 assembly. TinyCC compiles the other Bash sources and links the EDOS shell.
-Re-export after changing the host source list or host profile. Guest selections
+Prepare a fresh development image when changing the bootstrap profile. Guest selections
 are saved in `/src/.config` and do not need another host build.
 
 ## Extract and boot the result on the host

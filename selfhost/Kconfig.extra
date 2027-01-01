@@ -1,0 +1,192 @@
+menu "Additional native applications (compile from source)"
+config NANO_SOURCES
+    bool
+    default y
+menuconfig PKG_CURSES
+    bool "curses"
+if PKG_CURSES
+config PKG_CURSES_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_EXPLORER
+    bool "explorer"
+if PKG_EXPLORER
+config PKG_EXPLORER_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_FUSEHELLO
+    bool "fusehello"
+if PKG_FUSEHELLO
+config PKG_FUSEHELLO_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_FUSELL
+    bool "fusell"
+if PKG_FUSELL
+config PKG_FUSELL_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_FUSEUMOUNT
+    bool "fuseumount"
+if PKG_FUSEUMOUNT
+config PKG_FUSEUMOUNT_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_GUI
+    bool "gui"
+    select PKG_EXPLORER
+if PKG_GUI
+config PKG_GUI_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_HELLO
+    bool "hello"
+if PKG_HELLO
+config PKG_HELLO_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_MAKE
+    bool "make"
+if PKG_MAKE
+config PKG_MAKE_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      --enable-case-insensitive-file-system or --enable-load and their --disable- forms
+endif
+menuconfig PKG_MCONF
+    bool "mconf"
+    select PKG_MAKE
+if PKG_MCONF
+config PKG_MCONF_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_NASM
+    bool "nasm"
+    select GUEST_ZLIB
+if PKG_NASM
+config PKG_NASM_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      --with-zlib (required for the compressed standard macros)
+endif
+menuconfig PKG_NOTES
+    bool "notes"
+    select PKG_GUI
+if PKG_NOTES
+config PKG_NOTES_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_NTFS_3G
+    bool "ntfs-3g"
+    select PKG_FUSEUMOUNT
+if PKG_NTFS_3G
+config PKG_NTFS_3G_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      --enable-debug, --enable-posix-acls, --enable-xattr-mappings and their --disable- forms
+endif
+menuconfig PKG_PASSWD
+    bool "passwd"
+if PKG_PASSWD
+config PKG_PASSWD_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_PREFS
+    bool "prefs"
+    select PKG_GUI
+if PKG_PREFS
+config PKG_PREFS_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_SKETCH
+    bool "sketch"
+if PKG_SKETCH
+config PKG_SKETCH_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_SU
+    bool "su"
+if PKG_SU
+config PKG_SU_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+menuconfig PKG_SUDO
+    bool "sudo"
+if PKG_SUDO
+config PKG_SUDO_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      --with-passwd-tries=N (1 to 9)
+endif
+menuconfig PKG_TASKMGR
+    bool "taskmgr"
+    select PKG_GUI
+if PKG_TASKMGR
+config PKG_TASKMGR_OPTIONS
+    string "Additional configure options"
+    help
+      Build from the exported target sources. Use
+      --prefix=/usr or --bindir=/bin or --bindir=/usr/bin.
+      No additional upstream feature switches.
+endif
+endmenu
