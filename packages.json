@@ -615,6 +615,22 @@
         "revision": "2af69109c2ae0311065db2f9a34849e8da01f9d5",
         "sha256": "8945e41d10a864c80e633465ab949741be054622a166f901fba963e735d8dcec"
       }
+    },
+    "MPV.EXE": {
+      "directory": "/usr/bin",
+      "binary": {
+        "repo": "EFI64-DOS/mpv",
+        "revision": "b3d952eaa5983a79dc249733cdad863a23957695",
+        "sha256": "4b83cef21fd0708c950ac93bfd46d580cc0ff22f58fd2f029aebdc0bb7fd8c5f",
+        "files": [
+          "/etc/fonts/fonts.conf",
+          "/usr/share/fonts/NotoSans.ttf",
+          "/usr/share/licenses/mpv/COPYING",
+          "/usr/share/licenses/noto-sans/OFL.txt",
+          "/var/lib/epkg/installed/mpv.list",
+          "/usr/bin/MPV.EXE"
+        ]
+      }
     }
   }
 }

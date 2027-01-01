@@ -445,6 +445,13 @@ Setup, runit output and login prompts remain visible.
 Build with `cmake --build cmake-build-debug --target installer-iso -j4`.
 The core installs offline. The [package catalog](packages.json)
 offers GNU Make, Perl and GNU Autotools as verified downloads and HELLO, SKETCH, CURSES, GNU nano, Doom and Quake as optional guest builds.
+MPV is an optional epkg archive. Select **MPV video player** in Custom Setup
+or Add Features; Express Setup and the ISO contain no MPV binary. On an
+installed system, `sudo epkg update` followed by `sudo epkg install mpv`
+installs the same SHA-256-pinned archive. MPV uses the framebuffer and a
+bundled OFL font for video and subtitles. Sound and GPU acceleration await
+native drivers. Its source and build instructions are in
+[EFI64-DOS/mpv](https://github.com/EFI64-DOS/mpv).
 Choose **GCC, G++, libgcc, libstdc++ and binutils** to install the native
 toolchain in one download. Setup checks both parts of the [compiler package](https://github.com/EFI64-DOS/gnu/tree/packages/gcc-17)
 against the catalog SHA-256 digest before writing any files. Allow 120 MiB

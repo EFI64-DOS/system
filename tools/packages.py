@@ -31,6 +31,8 @@ developer = {"make.exe": "gnu", "perl.exe": "perl", "autoreconf": "gnu", "git.ex
 
 
 def members(target, outputs):
+    if target == "MPV.EXE":
+        return ["packages/mpv-0.42.tar"]
     if target == "GCC.EXE" and "/usr/lib64/libstdc++.a" in outputs:
         return ["f00", "f01"]
     # A codeload tar header has only 100 bytes including the repository prefix.
@@ -59,12 +61,15 @@ def generate(catalog, output):
             binary = recipe["binary"]
             rev, digest = binary["revision"], binary["sha256"]
             repo = binary["repo"]
-            require(target in (*developer, "GCC.EXE", "LD.EXE") and
-                    repo == "EFI64-DOS/" + developer.get(target, "gnu"), target)
+            require(target in (*developer, "GCC.EXE", "LD.EXE", "MPV.EXE") and
+                    repo == "EFI64-DOS/" + ("mpv" if target == "MPV.EXE" else developer.get(target, "gnu")), target)
             require(re.fullmatch("[a-f0-9]{40}", rev) and re.fullmatch("[a-f0-9]{64}", digest), target)
             outputs = binary["files"]
             require(1 <= len(outputs) <= 48 and outputs[-1] == path, target)
             allowed = {
+                "MPV.EXE": {"/etc/fonts/fonts.conf", "/usr/share/fonts/NotoSans.ttf",
+                            "/usr/share/licenses/noto-sans/OFL.txt", "/usr/share/licenses/mpv/COPYING",
+                            "/var/lib/epkg/installed/mpv.list", "/usr/bin/MPV.EXE"},
                 "make.exe": {"/bin/make.exe"},
                 "perl.exe": {"/usr/bin/perl.exe"},
                 "autoreconf": {"/usr/bin/autoreconf"},
@@ -72,10 +77,12 @@ def generate(catalog, output):
                 "rustc.exe": {"/usr/bin/rustc.exe", "/usr/bin/efi64dos-rust-link.exe", "/usr/share/RUST-LICENSE.txt"},
                 "cargo.exe": {"/usr/bin/cargo.exe", "/usr/share/CARGO-LICENSE.txt"},
             }
-            if target in developer:
+            if target in (*developer, "MPV.EXE"):
                 require(allowed[target].issubset(outputs), target)
             for dest in outputs:
-                if target in developer:
+                if target == "MPV.EXE":
+                    require(dest in allowed[target], dest)
+                elif target in developer:
                     require(dest in allowed[target] or (target == "rustc.exe" and re.fullmatch(
                         r"/usr/lib/rustlib/x86_64-unknown-efi64dos/(?:lib/)?[A-Za-z0-9_-]+[.](?:a|obj|json|rlib|rmeta)", dest)), dest)
                     require(len(Path(dest).name) <= 55, dest)

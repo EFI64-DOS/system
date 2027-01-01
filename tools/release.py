@@ -8,7 +8,7 @@ import sys
 import tarfile
 
 workspace = Path(__file__).resolve().parents[2]
-components = "ca-certificates Nuklear shadow sudo jamvm boot gnu ncurses drivers efs emu2 gui installer kernel legacy libvterm llvm procps lwip musl-libc net newlib openssl pkgconf runit qemu shared system tinycc zlib".split()
+components = "ca-certificates Nuklear shadow sudo jamvm boot gnu ncurses drivers efs emu2 epkg gui installer kernel legacy libvterm llvm procps lwip musl-libc net newlib openssl pkgconf runit qemu shared system tinycc zlib".split()
 # Include the upstream directories used by the build, excluding unrelated ports.
 inputs = {
     "gawk": "support missing_d posix COPYING",
