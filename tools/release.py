@@ -88,6 +88,13 @@ def stage(src):
         revision = git(repo, "rev-parse", "HEAD").decode().strip()
         org = "ebe-forks" if name == "ca-certificates" else "EFI64-DOS"
         versions.append(f"{org}/{name} {revision}")
+        if name == "epkg":
+            # The release needs epkg's complete buildable source, while its
+            # historical downloadable package archives stay outside the ISO.
+            export(repo, dest, revision, ("CMakeLists.txt", "Kconfig", "README.md",
+                                           "LICENSE", "LICENSE.GPL-2.0", "LICENSE.GPL-3.0",
+                                           "EPKG-LICENSE.txt", "index.txt", "src", "tests", "tools"))
+            continue
         export(repo, dest, revision)
         if name == "gnu":
             stage_gnu(repo, dest, versions)
